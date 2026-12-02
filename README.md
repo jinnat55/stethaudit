@@ -89,13 +89,7 @@ pip install -r requirements.txt
 bash scripts/download_data.sh            # downloads CirCor v1.0.3 and verifies every SHA-256
 bash scripts/run_all.sh                  # unit tests, then all experiments (about 6 minutes on 2 CPU cores, no GPU)
 python scripts/make_readme.py            # regenerate the README tables from results/*.json
-python - <<'PY'
-import json, pathlib
-from stethaudit.data import load_metadata, summary
-r = pathlib.Path("results"); w = pathlib.Path("web")
-d = {"dataset": summary(load_metadata()), "summary": json.loads((r/"leakage_summary.json").read_text()),
-     "probes": json.loads((r/"probes.json").read_text()), "reference": json.loads((r/"reference.json").read_text())}
-PY
+python scripts/make_web_data.py     # collects results for the dashboard
 python scripts/build_web.py              # rebuilds web/index.html from web/data.json
 ```
 
@@ -138,7 +132,7 @@ Planning, code and this README were produced with Claude (Anthropic) as a coding
 ```
 stethaudit/   data.py (person graph), splits.py, metrics.py (cost, bootstrap), features.py, experiments.py
 tests/        unit tests for cost model, splits, bootstrap
-scripts/      download_data.sh, run_all.sh, make_readme.py, build_web.py
+scripts/      download_data.sh, run_all.sh, make_readme.py, make_web_data.py, build_web.py
 results/      leakage_runs.csv, leakage_summary.json, probes.json, reference.json
 splits/       saved test-person IDs for the person split
 web/          index.src.html, data.json, index.html (generated)

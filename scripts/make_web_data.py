@@ -1,5 +1,6 @@
 """Collects results/*.json and per-seed runs into web/data.json for the dashboard."""
-import json, pathlib, pandas as pd
+import json, pathlib, sys, pandas as pd
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from stethaudit.data import load_metadata, summary
 root = pathlib.Path(__file__).resolve().parent.parent
 r = root / "results"
