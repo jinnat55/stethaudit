@@ -1,0 +1,15 @@
+{
+ "n_persons": 816,
+ "abnormal_prevalence": 0.4497549019607843,
+ "cost_flag_none": 22522.745098039217,
+ "cost_flag_all": 14507.549019607843,
+ "cost_random_25pct": 18053.352941176472,
+ "murmur_rate_by_campaign": {
+  "CC2014": 0.167,
+  "CC2015": 0.215
+ },
+ "abnormal_rate_by_campaign": {
+  "CC2014": 0.467,
+  "CC2015": 0.436
+ }
+}

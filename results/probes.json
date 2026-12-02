@@ -1,0 +1,103 @@
+{
+ "audio_to_attribute": {
+  "age_group": {
+   "auroc": 0.7677889987721008,
+   "classes": {
+    "Child": 2386,
+    "Infant": 269,
+    "Adolescent": 259,
+    "Neonate": 10
+   },
+   "majority_share": 0.8160054719562243
+  },
+  "sex": {
+   "auroc": 0.6206626725272264,
+   "classes": {
+    "Female": 1610,
+    "Male": 1553
+   },
+   "majority_share": 0.5090104331331015
+  },
+  "pregnancy": {
+   "auroc": 0.8979479309299099,
+   "classes": {
+    "no": 2941,
+    "yes": 222
+   },
+   "majority_share": 0.9298134682263673
+  },
+  "recording_site": {
+   "auroc": 0.7293697155093761,
+   "classes": {
+    "MV": 861,
+    "AV": 800,
+    "PV": 766,
+    "TV": 732,
+    "Phc": 4
+   },
+   "majority_share": 0.27220992728422383
+  },
+  "campaign": {
+   "auroc": 0.952046409486492,
+   "classes": {
+    "CC2015": 1922,
+    "CC2014": 1241
+   },
+   "majority_share": 0.607650964274423
+  }
+ },
+ "metadata_vs_audio": {
+  "murmur": {
+   "metadata_only": {
+    "auroc_recording": 0.5471566806259403,
+    "auroc_person": 0.5518015851640953,
+    "person_auroc_ci95": [
+     0.5028953344150704,
+     0.6039118863416304
+    ]
+   },
+   "audio_only": {
+    "auroc_recording": 0.7133803304600042,
+    "auroc_person": 0.745652341195029,
+    "person_auroc_ci95": [
+     0.7003574981836306,
+     0.7912625638187308
+    ]
+   },
+   "audio_plus_metadata": {
+    "auroc_recording": 0.7049416236210464,
+    "auroc_person": 0.733128775345312,
+    "person_auroc_ci95": [
+     0.686264745565841,
+     0.7817834462165753
+    ]
+   }
+  },
+  "outcome": {
+   "metadata_only": {
+    "auroc_recording": 0.5472446081633175,
+    "auroc_person": 0.5616790390352201,
+    "person_auroc_ci95": [
+     0.5232945056593279,
+     0.5989245904248108
+    ]
+   },
+   "audio_only": {
+    "auroc_recording": 0.6233702821429029,
+    "auroc_person": 0.6516635139646155,
+    "person_auroc_ci95": [
+     0.6135191911079557,
+     0.6855273263555023
+    ]
+   },
+   "audio_plus_metadata": {
+    "auroc_recording": 0.6372525006083426,
+    "auroc_person": 0.6639537533050384,
+    "person_auroc_ci95": [
+     0.6265741846705766,
+     0.697559070670066
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StethAudit: how much of a heart-sound score is real?</title>
+<meta name="description" content="Research and quality-assurance tool that measures how patient leakage inflates heart-sound model scores on the CirCor DigiScope dataset.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bench:#dfe5e1; --porcelain:#f3f5f1; --paper:#fbfbf8; --ink:#14211f; --ink2:#41504d; --ink3:#6c7a77;
+  --teal:#0d5c58; --teal2:#2c8a84; --brass:#b08d57; --brass2:#7d6338; --rust:#b4472b; --line:#c9d2ce;
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Instrument Sans","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 78% -10%,#f7f9f6 0,transparent 60%),var(--bench);color:var(--ink);font:400 17px/1.6 var(--body);font-variant-numeric:tabular-nums}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal2);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.mark{font:800 22px/1 var(--display);letter-spacing:-.02em}
+.mark i{font-style:normal;color:var(--teal)}
+nav a{margin-left:22px;font-size:15px;color:var(--ink2);text-decoration:none;font-weight:500}
+nav a:hover{color:var(--teal)}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:44px;align-items:center;padding:34px 0 64px}
+h1{font:800 clamp(38px,5.6vw,66px)/1.02 var(--display);letter-spacing:-.035em;margin:0 0 20px}
+.lede{font-size:19px;color:var(--ink2);max-width:34em;margin:0 0 22px}
+.notice{font-size:14.5px;color:var(--ink2);border-left:3px solid var(--brass);padding:4px 0 4px 14px;max-width:34em}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.chip{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink2);font:500 14.5px var(--body);padding:9px 14px;border-radius:999px;cursor:pointer;box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(20,33,31,.06)}
+.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 2px 8px rgba(13,92,88,.35)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);margin-top:12px}
+.seg button{appearance:none;border:0;background:transparent;font:500 14.5px var(--body);color:var(--ink2);padding:9px 15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.instrument{position:relative;filter:drop-shadow(0 30px 28px rgba(20,33,31,.22)) drop-shadow(0 6px 8px rgba(20,33,31,.16))}
+.instrument svg{width:100%;height:auto;display:block}
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px;background:linear-gradient(#fdfdfb,#eef1ed);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(20,33,31,.1)}
+.read div{padding:14px 18px}
+.read div+div{border-left:1px solid var(--line)}
+.read b{display:block;font:700 34px/1.1 var(--display);letter-spacing:-.02em}
+.read span{font-size:14px;color:var(--ink3)}
+.read .a b{color:var(--brass2)} .read .c b{color:var(--teal)} .read .g b{color:var(--rust)}
+.verdict{margin:12px 2px 0;font-size:15px;color:var(--ink2);min-height:3.2em}
+/* sections */
+section.band{padding:58px 0;border-top:1px solid var(--line)}
+h2{font:700 clamp(28px,3.4vw,40px)/1.1 var(--display);letter-spacing:-.03em;margin:0 0 12px;max-width:20em}
+.sub{color:var(--ink2);max-width:40em;margin:0 0 30px}
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.panel{background:linear-gradient(#fdfdfb,#f0f3ef);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 1px 0 #fff inset,0 14px 30px rgba(20,33,31,.09)}
+.rail{margin:0 0 20px}
+.rail:last-child{margin:0}
+.rail .t{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:16px}
+.rail .t em{font-style:normal;color:var(--ink3);font-weight:400;font-size:14.5px}
+.track{height:22px;border-radius:11px;background:#e1e7e3;box-shadow:inset 0 2px 4px rgba(20,33,31,.16);margin:8px 0 6px;overflow:hidden}
+.fill{height:100%;border-radius:11px;background:linear-gradient(#d4623f,#a43b21);box-shadow:0 1px 0 rgba(255,255,255,.4) inset;min-width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rail p{margin:0;font-size:14.5px;color:var(--ink2)}
+.legend{font-size:14px;color:var(--ink3);margin-top:14px}
+svg.chart{width:100%;height:auto;display:block}
+.chart text{font:500 12.5px var(--body);fill:var(--ink3)}
+.chart .lab{font:600 13px var(--body);fill:var(--ink)}
+.callout{margin:18px 0 0;padding:14px 18px;background:#f8efe8;border:1px solid #e7cbbb;border-radius:14px;font-size:15.5px;color:#5a2a1b}
+.probe{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:15px}
+.probe .bar{position:relative;height:16px;border-radius:8px;background:#e1e7e3;box-shadow:inset 0 2px 3px rgba(20,33,31,.15)}
+.probe .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(var(--teal2),var(--teal))}
+.probe .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+.probe.util .bar i{background:linear-gradient(#c9a26a,var(--brass2))}
+.probe b{text-align:right;font-weight:600}
+.small{font-size:14px;color:var(--ink3)}
+/* checker */
+.drop{border:2px dashed #aab7b2;border-radius:18px;padding:26px;text-align:left;background:rgba(255,255,255,.5)}
+.drop.over{border-color:var(--teal);background:#eaf4f2}
+.btn{appearance:none;border:0;background:var(--teal);color:#fff;font:600 15.5px var(--body);padding:12px 18px;border-radius:12px;cursor:pointer;box-shadow:0 6px 14px rgba(13,92,88,.3)}
+.btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn+.btn{margin-left:10px}
+canvas{width:100%;display:block;border-radius:12px;background:#0f1d1b}
+.checks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:15.5px}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.ok{background:var(--teal2)} .warn{background:#d8a43a} .bad{background:var(--rust)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
+.cols h3{font:700 20px/1.2 var(--display);margin:0 0 8px;letter-spacing:-.02em}
+.cols p{margin:0;color:var(--ink2);font-size:16px}
+footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--ink2);font-size:14.5px}
+footer p{max-width:62em;margin:0 0 8px}
+@media (max-width:900px){
+  .hero,.two{grid-template-columns:1fr;gap:30px}
+  .cols{grid-template-columns:1fr}
+  nav{display:none}
+  .probe{grid-template-columns:110px 1fr 54px}
+  .read b{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="mark">Steth<i>Audit</i></div>
+<nav aria-label="Sections"><a href="#split">The split</a><a href="#runs">Twenty runs</a><a href="#cost">Cost</a><a href="#shortcuts">Shortcuts</a><a href="#check">Check a recording</a></nav></header>
+
+<main>
+<div class="hero">
+  <div>
+    <h1>One model, one dataset, two different scores.</h1>
+    <p class="lede">Split heart-sound recordings at random and the same person lands in training and in testing, so the model looks better than it is. Split by person and the score drops. StethAudit measures that drop across twenty paired runs.</p>
+    <p class="notice">Research and quality-assurance software for evaluating heart-sound datasets and models. It does not diagnose, screen or triage anyone, and it never shows a result for a single recording.</p>
+    <div class="controls" role="group" aria-label="Model" id="models"></div>
+    <div class="seg" role="group" aria-label="Metric" id="metric">
+      <button type="button" data-m="auroc_recording" aria-pressed="true">Score per recording</button>
+      <button type="button" data-m="auroc_person" aria-pressed="false">Score per person</button>
+    </div>
+  </div>
+  <div>
+    <div class="instrument" aria-hidden="true" id="dialWrap"></div>
+    <div class="read" aria-live="polite">
+      <div class="a"><b id="vA">-</b><span>Random recording split</span></div>
+      <div class="c"><b id="vC">-</b><span>Split by person</span></div>
+      <div class="g"><b id="vG">-</b><span id="vGl">Score inflation</span></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+  </div>
+</div>
+
+<section class="band" id="split">
+  <div class="two">
+    <div>
+      <h2>Who ends up on both sides of the split</h2>
+      <p class="sub">The public CirCor training set lists 942 patient IDs, but 70 people were recorded in both the 2014 and 2015 campaigns under two IDs. Grouping on the patient ID alone still lets some of them leak. StethAudit links the IDs first and groups by person.</p>
+      <p class="small" id="datasetNote"></p>
+    </div>
+    <div class="panel" id="overlapPanel"></div>
+  </div>
+</section>
+
+<section class="band" id="runs">
+  <h2>Twenty paired runs, not one lucky split</h2>
+  <p class="sub">Each row is one random seed. The same model and the same recordings are scored under both splits, so the line between the two dots is that seed's inflation.</p>
+  <div class="panel"><svg class="chart" id="runsChart" role="img" aria-label="Paired scores for twenty seeds under the random recording split and the person split"></svg>
+  <p class="legend" id="runsLegend"></p></div>
+</section>
+
+<section class="band" id="cost">
+  <h2>What the 2022 Challenge cost model says</h2>
+  <p class="sub">Average cost per person if the top 25% of scores are sent for expert review. Lower is better. The cost model charges $50,000 for a missed abnormal outcome, $10,000 for treating one, and a rising fee for expert time.</p>
+  <div class="panel"><svg class="chart" id="costChart" role="img" aria-label="Cost per person for four models and three reference policies"></svg></div>
+  <div class="callout" id="costCallout"></div>
+</section>
+
+<section class="band" id="shortcuts">
+  <div class="two">
+    <div>
+      <h2>Can the audio give away how it was recorded?</h2>
+      <p class="sub">A model can learn the recording setup instead of the heart. Teal bars show how well a classifier recovers each attribute from audio alone, using person-grouped folds. The line marks chance (0.5).</p>
+      <div id="probeAudio"></div>
+    </div>
+    <div>
+      <h2>Does the metadata alone predict the label?</h2>
+      <p class="sub">Age group, sex, pregnancy, height, weight and campaign, without any audio, scored the same way. If these scored high, the dataset would hand out shortcuts.</p>
+      <div id="probeMeta"></div>
+      <p class="small" id="probeNote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="check">
+  <div class="two">
+    <div>
+      <h2>Check a recording before it goes into a dataset</h2>
+      <p class="sub">Drop a heart-sound WAV file or try the synthetic signal. Everything runs in your browser and nothing is uploaded. You get the waveform, a spectrogram and recording-quality checks. You do not get a murmur result.</p>
+      <div class="drop" id="drop">
+        <button class="btn" type="button" id="synth">Use synthetic signal</button>
+        <button class="btn alt" type="button" id="pick">Choose a WAV file</button>
+        <input type="file" id="file" accept="audio/*" hidden>
+        <p class="small" style="margin:12px 0 0">The synthetic signal is generated in this page. It is not patient data.</p>
+      </div>
+      <ul class="checks" id="checks" aria-live="polite"></ul>
+    </div>
+    <div class="panel"><canvas id="wave" height="150" aria-label="Waveform"></canvas><div style="height:12px"></div><canvas id="spec" height="240" aria-label="Spectrogram up to 1 kilohertz"></canvas><p class="small" id="specNote" style="margin:10px 0 0">Waveform on top, spectrogram below (0 to 1,000 Hz).</p></div>
+  </div>
+</section>
+
+<section class="band" id="limits">
+  <h2>What these numbers cannot tell you</h2>
+  <div class="cols" style="margin-top:26px">
+    <div><h3>Not a diagnosis</h3><p>A murmur label is not a heart disease. One cardiac physiologist annotated every murmur, and the public set is mostly children, so nothing here transfers to adults without a new test.</p></div>
+    <div><h3>Small effects, honestly stated</h3><p>The inflation is real for per-recording scores and smaller per person. With 816 people the cost difference is not distinguishable from zero. We report the interval instead of a headline.</p></div>
+    <div><h3>Who could be hurt</h3><p>A reassuring audit could make a weak model look validated, and tiny subgroups such as the 70 pregnant participants cannot support fairness claims. Treat a pass here as one check, never as clearance.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+<p>Data: Oliveira J. et al., The CirCor DigiScope Phonocardiogram Dataset v1.0.3, PhysioNet (2022), Open Data Commons Attribution License 1.0. Raw audio is not redistributed here.</p>
+<p>Cost model: Reyna M. et al., George B. Moody PhysioNet Challenge 2022, PLOS Digital Health (2023). Evaluation: 20 seeds, 80/20 splits, test persons resampled for intervals where stated.</p>
+<p>Built for the AI for Medicine student hackathon with Claude (Anthropic) as the coding assistant. Source code and run instructions are in the repository.</p>
+</footer>
+</div>
+
+<script id="data" type="application/json">{"dataset":{"patient_ids":942,"persons":872,"linked_persons":70,"murmur":{"Absent":695,"Present":179,"Unknown":68},"outcome":{"Normal":486,"Abnormal":456},"campaign":{"CC2015":557,"CC2014":385},"pregnant":70,"age_missing":74},"summary":{"Extra trees (deep)":{"A_recording":{"auroc_recording":0.778288948860261,"auroc_person":0.7891505903013034,"cost":16565.155812709596,"missed_abnormal_per_1000":297.0367789785552,"flagged_normal_per_1000":85.82744165320759,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7095016382789576,"auroc_person":0.7432567827788455,"cost":16238.238751410387,"missed_abnormal_per_1000":290.4631891163602,"flagged_normal_per_1000":85.8090269020991,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7173086838530297,"auroc_person":0.7575558592748883,"cost":15973.439024390242,"missed_abnormal_per_1000":285.3658536585366,"flagged_normal_per_1000":86.58536585365854,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.060980265007231325,"ci95":[0.04340152746914523,0.07612346737830376],"seeds_positive":19,"n_seeds":20},"gap_auroc_person":{"mean":0.031594731026415156,"ci95":[0.01046832433807846,0.05229093689606995],"seeds_positive":15,"n_seeds":20},"gap_cost":{"mean":591.7167883193493,"ci95":[-107.92707536475328,1235.8511667657558],"seeds_positive":13,"n_seeds":20}},"Logistic regression":{"A_recording":{"auroc_recording":0.765419148972283,"auroc_person":0.7714218021055392,"cost":16804.872278869447,"missed_abnormal_per_1000":303.0296906325516,"flagged_normal_per_1000":91.82035330720392,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7218780981732139,"auroc_person":0.7388370496287888,"cost":16423.95863076995,"missed_abnormal_per_1000":295.1061861003493,"flagged_normal_per_1000":90.45202388608814,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7346384579972902,"auroc_person":0.7598701944769874,"cost":16010.024390243902,"missed_abnormal_per_1000":286.2804878048781,"flagged_normal_per_1000":87.5,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.03078069097499291,"ci95":[0.013134568230540322,0.04982910888118994],"seeds_positive":14,"n_seeds":20},"gap_auroc_person":{"mean":0.011551607628551957,"ci95":[-0.009214408875423939,0.03387507550223195],"seeds_positive":12,"n_seeds":20},"gap_cost":{"mean":794.8478886255436,"ci95":[-39.47552171199069,1580.2070202868538],"seeds_positive":15,"n_seeds":20}},"Neural net (MLP, log-mel)":{"A_recording":{"auroc_recording":0.756084831203218,"auroc_person":0.7679988665760209,"cost":16690.02968481921,"missed_abnormal_per_1000":300.15862578129565,"flagged_normal_per_1000":88.94928845594794,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7051822064167508,"auroc_person":0.7421613496548394,"cost":16539.713305947353,"missed_abnormal_per_1000":298.0000529797843,"flagged_normal_per_1000":93.34589076552325,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7195122809709652,"auroc_person":0.7628524841193316,"cost":16107.58536585366,"missed_abnormal_per_1000":288.7195121951219,"flagged_normal_per_1000":89.93902439024389,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.03657255023225285,"ci95":[0.012616037499109951,0.06004555983696844],"seeds_positive":16,"n_seeds":20},"gap_auroc_person":{"mean":0.005146382456689152,"ci95":[-0.023867177872187468,0.03589181756737699],"seeds_positive":11,"n_seeds":20},"gap_cost":{"mean":582.4443189655491,"ci95":[-183.82337349955802,1321.630779644051],"seeds_positive":13,"n_seeds":20}},"Random forest":{"A_recording":{"auroc_recording":0.7631545224638049,"auroc_person":0.7724406835703101,"cost":16709.277518348266,"missed_abnormal_per_1000":300.63982161952214,"flagged_normal_per_1000":89.43048429417449,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7093207414807858,"auroc_person":0.7400206277346415,"cost":16354.601600793554,"missed_abnormal_per_1000":293.3722603509393,"flagged_normal_per_1000":88.7180981366783,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7171787536818459,"auroc_person":0.752853464617034,"cost":16034.414634146344,"missed_abnormal_per_1000":286.890243902439,"flagged_normal_per_1000":88.10975609756098,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.04597576878195904,"ci95":[0.025874850525830512,0.0653722014399129],"seeds_positive":18,"n_seeds":20},"gap_auroc_person":{"mean":0.019587218953276076,"ci95":[-0.00330177565634418,0.042858866562241325],"seeds_positive":11,"n_seeds":20},"gap_cost":{"mean":674.862884201929,"ci95":[-20.57614927501117,1395.2946882654064],"seeds_positive":11,"n_seeds":20}}},"seeds":{"Extra trees (deep)":{"A_recording":{"auroc_recording":[0.7666,0.7713,0.7648,0.7983,0.7805,0.7427,0.74,0.7944,0.7592,0.8001,0.7899,0.7523,0.7736,0.7602,0.7861,0.8215,0.7902,0.7957,0.7927,0.7858],"auroc_person":[0.7821,0.7763,0.8034,0.8169,0.7799,0.7513,0.7679,0.8153,0.7707,0.8127,0.7911,0.7625,0.7851,0.7538,0.783,0.8387,0.8041,0.7984,0.7996,0.7901],"cost":[16972.1255,15700.0052,16424.211,16156.1484,15393.8048,15591.0892,16914.1332,17050.0664,16985.4144,16545.6371,16921.7158,15933.8319,16611.1786,17303.8453,17366.4545,17375.3478,15930.3026,16266.038,17116.4545,16745.3119]},"B_patient_id":{"auroc_recording":[0.7073,0.7209,0.7422,0.7599,0.6809,0.6845,0.7084,0.7601,0.6449,0.7052,0.7988,0.7379,0.7264,0.6718,0.6582,0.7072,0.7322,0.6477,0.6351,0.7604],"auroc_person":[0.7612,0.76,0.7782,0.8095,0.7179,0.7027,0.735,0.7784,0.674,0.7467,0.8436,0.7628,0.7692,0.7005,0.6698,0.7437,0.789,0.6666,0.658,0.7984],"cost":[17642.907,16738.0288,18394.352,13192.0399,15217.561,15850.9994,16082.2133,17322.8241,13443.4256,16233.7907,17423.245,15966.6064,13885.6815,15531.4923,17772.8716,17772.8716,15933.7912,16059.3721,17485.5153,16815.186]},"C_person":{"auroc_recording":[0.7503,0.7188,0.6826,0.7295,0.7388,0.7014,0.632,0.6971,0.715,0.723,0.6957,0.7936,0.696,0.7246,0.783,0.7617,0.6684,0.6873,0.7359,0.7113],"auroc_person":[0.8133,0.7473,0.7509,0.7352,0.7446,0.7534,0.6778,0.7001,0.7931,0.7789,0.7192,0.8524,0.7772,0.7497,0.8012,0.8151,0.7038,0.7265,0.7734,0.7382],"cost":[16534.4146,14888.0732,18851.4878,18119.7805,12266.122,16900.2683,18119.7805,15192.9512,17814.9024,14339.2927,16351.4878,15985.6341,15497.8293,14888.0732,16900.2683,14339.2927,14156.3659,16168.561,17327.0976,14827.0976]}},"Logistic regression":{"A_recording":{"auroc_recording":[0.7672,0.7217,0.7722,0.767,0.7644,0.7346,0.7344,0.7668,0.758,0.7921,0.7919,0.7508,0.7425,0.7688,0.7841,0.7881,0.7748,0.766,0.7716,0.7912],"auroc_person":[0.7731,0.7178,0.7894,0.7882,0.7621,0.7505,0.7582,0.7649,0.7718,0.7908,0.7917,0.7529,0.7607,0.7612,0.7755,0.7918,0.8016,0.7635,0.7741,0.7885],"cost":[16314.8485,15964.9058,16607.6972,16782.5467,15393.8048,15772.0847,17179.0339,17143.7433,17345.7748,17432.5551,16829.7618,16287.8142,16968.3214,17675.9383,17821.0,17984.0435,16370.8313,16544.4602,17116.4545,16561.8257]},"B_patient_id":{"auroc_recording":[0.7172,0.7331,0.7069,0.7671,0.7207,0.7219,0.7353,0.7577,0.6939,0.7439,0.7712,0.7226,0.7116,0.674,0.6962,0.7083,0.7573,0.6777,0.6665,0.7544],"auroc_person":[0.7516,0.7697,0.7031,0.8136,0.7587,0.7266,0.733,0.7498,0.7127,0.7617,0.7834,0.7087,0.7219,0.6809,0.6908,0.7364,0.7928,0.7009,0.6925,0.7879],"cost":[17874.1208,16504.1107,18394.352,13885.6815,15451.4791,16082.2133,15619.7856,17322.8241,13443.4256,16466.3488,18129.1274,15966.6064,14348.1093,15991.2624,18232.6418,17313.1015,16163.6762,16524.4884,17485.5153,17280.3023]},"C_person":{"auroc_recording":[0.7483,0.7305,0.6736,0.7299,0.7682,0.6951,0.5958,0.7818,0.7497,0.7199,0.7063,0.7665,0.7092,0.7302,0.8278,0.7456,0.7293,0.7283,0.7919,0.7649],"auroc_person":[0.7668,0.7642,0.7482,0.7411,0.7754,0.6799,0.6008,0.8029,0.8237,0.7681,0.7263,0.7784,0.7293,0.7524,0.8117,0.7759,0.7735,0.7553,0.83,0.7936],"cost":[15802.7073,14644.1707,20071.0,18363.6829,12510.0244,17388.0732,18851.4878,14461.2439,17327.0976,13851.4878,16107.5854,15741.7317,16229.5366,15619.7805,17631.9756,13607.5854,13912.4634,16656.3659,17083.1951,14339.2927]}},"Neural net (MLP, log-mel)":{"A_recording":{"auroc_recording":[0.7159,0.7244,0.7791,0.754,0.6887,0.7362,0.7496,0.7646,0.7389,0.7716,0.7776,0.716,0.7438,0.7589,0.7919,0.7653,0.7809,0.7496,0.8266,0.788],"auroc_person":[0.7466,0.7303,0.812,0.7651,0.7048,0.7649,0.7891,0.7736,0.7485,0.7737,0.7854,0.7151,0.7532,0.7537,0.7835,0.7696,0.8137,0.7535,0.8233,0.8003],"cost":[16127.0551,15964.9058,16791.1835,17229.9739,15304.7179,15500.5914,16825.833,17050.0664,17435.8649,16900.4043,16737.8077,16287.8142,16879.0357,17768.9616,17821.0,17288.3913,15754.0912,16637.2677,17025.5455,16470.0826]},"B_patient_id":{"auroc_recording":[0.7281,0.6954,0.7119,0.7488,0.6777,0.6776,0.682,0.7423,0.6498,0.6824,0.8049,0.7279,0.7305,0.6673,0.6961,0.7056,0.7127,0.6683,0.6508,0.7438],"auroc_person":[0.7919,0.7337,0.7033,0.819,0.7343,0.7082,0.7099,0.7473,0.6678,0.7379,0.8599,0.7418,0.7749,0.6803,0.713,0.7487,0.7926,0.6888,0.7026,0.7875],"cost":[17411.6931,16971.9469,18394.352,13654.4677,16153.2335,16082.2133,15619.7856,17322.8241,13916.7984,17164.0233,17423.245,15504.1786,14348.1093,16221.1475,18922.2969,17772.8716,16853.3314,16059.3721,17485.5153,17512.8605]},"C_person":{"auroc_recording":[0.7503,0.7437,0.6956,0.7436,0.7587,0.6756,0.5962,0.7379,0.7331,0.6838,0.6622,0.7689,0.7135,0.7371,0.7625,0.7388,0.694,0.7154,0.7173,0.7618],"auroc_person":[0.8498,0.7862,0.7335,0.7555,0.7929,0.6743,0.6384,0.761,0.8286,0.7944,0.7126,0.802,0.7789,0.7497,0.7794,0.7524,0.7354,0.7745,0.7571,0.8004],"cost":[17266.122,14644.1707,19583.1951,17144.1707,12266.122,17631.9756,19095.3902,15680.7561,17327.0976,14583.1951,16107.5854,15497.8293,15010.0244,14888.0732,17875.878,14339.2927,13912.4634,16656.3659,17814.9024,14827.0976]}},"Random forest":{"A_recording":{"auroc_recording":[0.7506,0.7676,0.7264,0.7633,0.7607,0.7312,0.7337,0.79,0.743,0.8026,0.7915,0.7269,0.7631,0.7346,0.767,0.7995,0.7709,0.7688,0.7922,0.7794],"auroc_person":[0.7543,0.7701,0.7697,0.7799,0.7568,0.7447,0.7534,0.8139,0.7588,0.7974,0.7952,0.744,0.7718,0.7348,0.7652,0.8098,0.7885,0.7756,0.7977,0.767],"cost":[16690.4354,15523.4047,17158.156,16335.1194,15482.8916,15772.0847,17708.8352,17050.0664,16985.4144,16545.6371,16737.8077,15933.8319,16700.4643,17675.9383,17275.5455,17810.1304,15754.0912,16451.6528,17298.2727,17295.7706]},"B_patient_id":{"auroc_recording":[0.7041,0.6976,0.7465,0.7805,0.6812,0.689,0.7217,0.7752,0.6298,0.7212,0.7847,0.7447,0.7178,0.6648,0.6645,0.7028,0.7299,0.6385,0.6246,0.7672],"auroc_person":[0.7574,0.7356,0.7825,0.8284,0.7141,0.7135,0.7466,0.8015,0.6438,0.7479,0.8373,0.7708,0.7409,0.6872,0.6686,0.7387,0.7817,0.6505,0.6454,0.8085],"cost":[17411.6931,16738.0288,18394.352,13192.0399,15685.3972,15619.7856,15388.5717,17088.906,13916.7984,16466.3488,17658.5391,16197.8203,14348.1093,16680.9176,18002.7567,18002.7567,15933.7912,16524.4884,17025.7452,16815.186]},"C_person":{"auroc_recording":[0.7505,0.7218,0.6733,0.7307,0.7456,0.7083,0.6422,0.7121,0.7203,0.7235,0.7044,0.7822,0.7171,0.7276,0.7902,0.7614,0.6518,0.6707,0.6889,0.7212],"auroc_person":[0.8176,0.7476,0.7432,0.726,0.7723,0.7545,0.6925,0.7053,0.7864,0.7658,0.7154,0.8448,0.7778,0.7366,0.8004,0.8153,0.6921,0.7012,0.7243,0.7378],"cost":[16778.3171,14888.0732,19095.3902,18119.7805,12510.0244,16900.2683,18363.6829,15192.9512,17571.0,13851.4878,16839.2927,15497.8293,15741.7317,15131.9756,17631.9756,13607.5854,13912.4634,16168.561,17814.9024,15071.0]}}},"probes":{"audio_to_attribute":{"age_group":{"auroc":0.7677889987721008,"classes":{"Child":2386,"Infant":269,"Adolescent":259,"Neonate":10},"majority_share":0.8160054719562243},"sex":{"auroc":0.6206626725272264,"classes":{"Female":1610,"Male":1553},"majority_share":0.5090104331331015},"pregnancy":{"auroc":0.8979479309299099,"classes":{"no":2941,"yes":222},"majority_share":0.9298134682263673},"recording_site":{"auroc":0.7293697155093761,"classes":{"MV":861,"AV":800,"PV":766,"TV":732,"Phc":4},"majority_share":0.27220992728422383},"campaign":{"auroc":0.952046409486492,"classes":{"CC2015":1922,"CC2014":1241},"majority_share":0.607650964274423}},"metadata_vs_audio":{"murmur":{"metadata_only":{"auroc_recording":0.5471566806259403,"auroc_person":0.5518015851640953,"person_auroc_ci95":[0.5028953344150704,0.6039118863416304]},"audio_only":{"auroc_recording":0.7133803304600042,"auroc_person":0.745652341195029,"person_auroc_ci95":[0.7003574981836306,0.7912625638187308]},"audio_plus_metadata":{"auroc_recording":0.7049416236210464,"auroc_person":0.733128775345312,"person_auroc_ci95":[0.686264745565841,0.7817834462165753]}},"outcome":{"metadata_only":{"auroc_recording":0.5472446081633175,"auroc_person":0.5616790390352201,"person_auroc_ci95":[0.5232945056593279,0.5989245904248108]},"audio_only":{"auroc_recording":0.6233702821429029,"auroc_person":0.6516635139646155,"person_auroc_ci95":[0.6135191911079557,0.6855273263555023]},"audio_plus_metadata":{"auroc_recording":0.6372525006083426,"auroc_person":0.6639537533050384,"person_auroc_ci95":[0.6265741846705766,0.697559070670066]}}}},"reference":{"n_persons":816,"abnormal_prevalence":0.4497549019607843,"cost_flag_none":22522.745098039217,"cost_flag_all":14507.549019607843,"cost_random_25pct":18053.352941176472,"murmur_rate_by_campaign":{"CC2014":0.167,"CC2015":0.215},"abnormal_rate_by_campaign":{"CC2014":0.467,"CC2015":0.436}},"meta":{"seeds":20,"test_size":0.2,"capacity":0.25,"citation":"Oliveira J. et al. The CirCor DigiScope Phonocardiogram Dataset v1.0.3. PhysioNet (2022). ODC-By 1.0."}}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(x,d=3)=>x.toFixed(d), $=id=>document.getElementById(id);
+const MODELS=Object.keys(D.summary); let cur=MODELS[0], met='auroc_recording';
+/* ---------- dial ---------- */
+const MIN=0.5,MAX=0.9,CX=260,CY=268,R=206;
+const ang=v=>180-(v-MIN)/(MAX-MIN)*180, rad=a=>a*Math.PI/180;
+const pt=(a,r)=>[CX+r*Math.cos(rad(a)),CY-r*Math.sin(rad(a))];
+function arc(a0,a1,r){const[p0x,p0y]=pt(a0,r),[p1x,p1y]=pt(a1,r);return `M${p0x},${p0y} A${r},${r} 0 0 1 ${p1x},${p1y}`}
+function buildDial(){
+  let ticks='';
+  for(let i=0;i<=40;i++){const v=MIN+i*0.01,a=ang(v),big=i%5===0,[x0,y0]=pt(a,R-(big?30:18)),[x1,y1]=pt(a,R-8);
+    ticks+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#14211f" stroke-width="${big?2.4:1}" opacity="${big?.9:.45}"/>`;
+    if(big){const[tx,ty]=pt(a,R-48);ticks+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="15" font-weight="600" fill="#41504d" font-family="Instrument Sans,system-ui">${v.toFixed(2).replace(/0$/,'')}</text>`}}
+  $('dialWrap').innerHTML=`<svg viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cf9d"/><stop offset=".35" stop-color="#b08d57"/><stop offset=".7" stop-color="#7d6338"/><stop offset="1" stop-color="#d9bf86"/></linearGradient>
+   <radialGradient id="face" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f3ee"/><stop offset="1" stop-color="#dfe4de"/></radialGradient>
+   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <radialGradient id="hub" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#f4e4bd"/><stop offset=".5" stop-color="#b08d57"/><stop offset="1" stop-color="#5f4a28"/></radialGradient>
+   <filter id="ns" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="3.2" flood-color="#14211f" flood-opacity=".38"/></filter>
+  </defs>
+  <path d="M${CX-R-26},${CY+22} A${R+26},${R+26} 0 0 1 ${CX+R+26},${CY+22} Z" fill="url(#brass)"/>
+  <path d="M${CX-R-14},${CY+14} A${R+14},${R+14} 0 0 1 ${CX+R+14},${CY+14} Z" fill="#33403d"/>
+  <path d="M${CX-R-8},${CY+8} A${R+8},${R+8} 0 0 1 ${CX+R+8},${CY+8} Z" fill="url(#face)"/>
+  ${ticks}
+  <path id="gapArc" d="" fill="none" stroke="#b4472b" stroke-width="12" stroke-linecap="butt" opacity=".85"/>
+  <g id="needleA" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#b08d57" stroke="#7d6338" stroke-width="1"/></g>
+  <g id="needleC" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#0d5c58" stroke="#093f3c" stroke-width="1"/></g>
+  <circle cx="${CX}" cy="${CY}" r="19" fill="url(#hub)" stroke="#5f4a28" stroke-width="1.5"/><circle cx="${CX-5}" cy="${CY-6}" r="5" fill="#fff" opacity=".55"/>
+  <path d="M${CX-R-4},${CY+4} A${R+4},${R+4} 0 0 1 ${CX+R+4},${CY+4} L${CX+R-80},${CY-70} A${R-80},${R-80} 0 0 0 ${CX-R+80},${CY-70} Z" fill="url(#glass)" opacity=".55"/>
+  </svg>`;
+}
+let shown={A:MIN,C:MIN};
+function setNeedle(id,v){ $(id).setAttribute('transform',`rotate(${90-ang(v)} ${CX} ${CY})`) }
+function setGap(a,c){const a0=ang(Math.max(a,c)),a1=ang(Math.min(a,c));$('gapArc').setAttribute('d',arc(a0,a1,R-62))}
+function drawDial(a,c){setNeedle('needleA',a);setNeedle('needleC',c);setGap(a,c)}
+function animateDial(a,c){
+  if(reduce){shown={A:a,C:c};drawDial(a,c);return}
+  const from={...shown},t0=performance.now(),dur=1300;
+  (function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3),over=k<1?Math.sin(k*Math.PI*2.2)*(1-k)*.012:0;
+    const va=from.A+(a-from.A)*e+over,vc=from.C+(c-from.C)*e-over*.6;drawDial(va,vc);
+    if(k<1)requestAnimationFrame(f);else shown={A:a,C:c}})(t0);
+}
+/* ---------- readouts ---------- */
+function update(first){
+  const e=D.summary[cur],a=e.A_recording[met],c=e.C_person[met],g=e['gap_'+met],lo=g.ci95[0],hi=g.ci95[1];
+  $('vA').textContent=fmt(a);$('vC').textContent=fmt(c);
+  $('vG').textContent=(g.mean>=0?'+':'')+fmt(g.mean);
+  $('vGl').textContent=`Inflation, 95% CI ${lo>=0?'+':''}${fmt(lo)} to ${hi>=0?'+':''}${fmt(hi)}`;
+  const firm=lo>0;
+  $('verdict').textContent=firm
+    ? `Positive in ${g.seeds_positive} of ${g.n_seeds} paired splits and the interval stays above zero: the random split overstates this model.`
+    : `Positive in ${g.seeds_positive} of ${g.n_seeds} paired splits, but the interval includes zero. We cannot claim inflation for this model and metric.`;
+  animateDial(a,c);drawRuns();
+}
+function buildControls(){
+  $('models').innerHTML=MODELS.map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${m===cur}">${m}</button>`).join('');
+  $('models').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.m;[...$('models').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
+  $('metric').onclick=e=>{const b=e.target.closest('button');if(!b)return;met=b.dataset.m;[...$('metric').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
+}
+/* ---------- overlap ---------- */
+function buildOverlap(){
+  const S=D.summary[MODELS[0]],a=S.A_recording.person_overlap,b=S.B_patient_id.person_overlap,max=a;
+  const rows=[['Random recordings',a,'persons appear in both training and test','Same person, different recordings: the model can recognise the person instead of the sound.'],
+              ['Grouped by patient ID',b,'people appear in both training and test','Better, yet linked IDs from the two campaigns still cross the line.'],
+              ['Grouped by person',0,'people appear in both','The honest split. This is the one StethAudit reports as the baseline.']];
+  $('overlapPanel').innerHTML=rows.map(r=>`<div class="rail"><div class="t"><span>${r[0]}</span><em>${r[1]===0?'0':r[1].toFixed(r[1]<100?1:0)} ${r[2]}</em></div><div class="track"><div class="fill" style="width:0" data-w="${Math.max(r[1]/max*100,r[1]>0?2:0)}"></div></div><p>${r[3]}</p></div>`).join('')+`<p class="legend">Averages over 20 seeds on 816 people (Present or Absent murmur label).</p>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')));
+  const d=D.dataset;$('datasetNote').textContent=`${d.patient_ids} patient IDs, ${d.persons} distinct people, ${d.linked_persons} linked pairs. Murmur labels: ${d.murmur.Absent} absent, ${d.murmur.Present} present, ${d.murmur.Unknown} unknown. ${d.pregnant} pregnant participants, ${d.age_missing} without an age category.`;
+}
+/* ---------- runs ---------- */
+function drawRuns(){
+  const A=D.seeds[cur].A_recording[met],C=D.seeds[cur].C_person[met],n=A.length,W=1000,H=30+n*24+40,x0=60,x1=W-30;
+  const lo=Math.min(...A,...C)-.02,hi=Math.max(...A,...C)+.02,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
+  const order=[...Array(n).keys()].sort((i,j)=>(A[j]-C[j])-(A[i]-C[i]));
+  let s=`<svg viewBox="0 0 ${W} ${H}">`.slice(0,0);
+  let g='';const ticks=5;
+  for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks,x=X(v);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-34}" stroke="#c9d2ce" stroke-width="1"/><text x="${x}" y="${H-12}" text-anchor="middle">${v.toFixed(2)}</text>`}
+  order.forEach((i,k)=>{const y=24+k*24,up=A[i]>=C[i];
+    g+=`<line x1="${X(C[i])}" x2="${X(A[i])}" y1="${y}" y2="${y}" stroke="${up?'#b4472b':'#8aa09b'}" stroke-width="3.2" stroke-linecap="round" opacity="${up?.8:.55}"/>
+    <circle cx="${X(C[i])}" cy="${y}" r="6" fill="#0d5c58" stroke="#fff" stroke-width="1.5"/><circle cx="${X(A[i])}" cy="${y}" r="6" fill="#b08d57" stroke="#fff" stroke-width="1.5"/>
+    <text x="${x0-14}" y="${y+4}" text-anchor="end">seed ${i}</text>`});
+  $('runsChart').setAttribute('viewBox',`0 0 ${W} ${H}`);$('runsChart').innerHTML=g;
+  const pos=A.filter((a,i)=>a>C[i]).length;
+  $('runsLegend').innerHTML=`<span style="color:#7d6338;font-weight:600">Brass</span> random recording split, <span style="color:#0d5c58;font-weight:600">teal</span> person split. Red lines mark seeds where the random split scored higher (${pos} of ${n}); grey lines mark the rest. Sorted from largest to smallest inflation.`;
+}
+/* ---------- cost ---------- */
+function drawCost(){
+  const R=D.reference,mv=MODELS.map(m=>D.summary[m].C_person.cost);
+  const W=1000,lo=13500,hi=23500,x0=40,x1=W-40,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
+  let g=`<rect x="${x0}" y="120" width="${x1-x0}" height="14" rx="7" fill="#e1e7e3"/>`;
+  for(let v=14000;v<=23000;v+=1000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="116" y2="138" stroke="#aab7b2"/><text x="${X(v)}" y="160" text-anchor="middle">${(v/1000).toFixed(0)}k</text>`}
+  g+=`<text x="${x1}" y="186" text-anchor="end">Cost per person in the Challenge's dollars. Lower is better.</text>`;
+  const refs=[['Refer everyone',R.cost_flag_all],['Refer a random 25%',R.cost_random_25pct],['Refer no one',R.cost_flag_none]];
+  refs.forEach(r=>{const x=X(r[1]);g+=`<line x1="${x}" x2="${x}" y1="64" y2="127" stroke="#b4472b" stroke-width="1.5" opacity=".55"/><circle cx="${x}" cy="127" r="9" fill="#b4472b" stroke="#fff" stroke-width="2"/><text class="lab" x="${x}" y="40" text-anchor="middle" style="fill:#b4472b">${r[0]}</text><text x="${x}" y="58" text-anchor="middle">${Math.round(r[1]).toLocaleString()}</text>`});
+  const mn=Math.min(...mv),mx=Math.max(...mv),cx=X((mn+mx)/2);
+  mv.forEach(v=>{g+=`<circle cx="${X(v)}" cy="127" r="7" fill="#0d5c58" stroke="#fff" stroke-width="1.5" opacity=".9"/>`});
+  g+=`<line x1="${cx}" x2="${cx}" y1="136" y2="214" stroke="#0d5c58" stroke-width="1.5" opacity=".55"/><text class="lab" x="${cx}" y="236" text-anchor="middle" style="fill:#0d5c58">Our four models</text><text x="${cx}" y="254" text-anchor="middle">${Math.round(mn).toLocaleString()} to ${Math.round(mx).toLocaleString()}</text>`;
+  $('costChart').setAttribute('viewBox','0 0 1000 270');$('costChart').innerHTML=g;
+  const best=mn;
+  $('costCallout').innerHTML=`<b>Every model beats a random 25% but none beats referring everyone.</b> With 45% of people abnormal and a $50,000 penalty per miss, the cheapest policy in this cost model is to refer all ${R.n_persons}. The best model averages ${Math.round(best).toLocaleString()} against ${Math.round(R.cost_flag_all).toLocaleString()}. That is a statement about weak detectors and this cost model, and the reason to report cost beside accuracy.`;
+}
+/* ---------- probes ---------- */
+function bar(label,val,cls,note){return `<div class="probe ${cls}"><span>${label}</span><div class="bar"><i style="width:${(val-0.4)/0.6*100}%"></i><u style="left:${(0.5-0.4)/0.6*100}%"></u></div><b>${val.toFixed(2)}</b></div>`}
+function buildProbes(){
+  const A=D.probes.audio_to_attribute,names={age_group:'Age group',sex:'Sex',pregnancy:'Pregnancy',recording_site:'Recording site',campaign:'Campaign (2014 vs 2015)'};
+  $('probeAudio').innerHTML=Object.keys(names).map(k=>bar(names[k],A[k].auroc,'')).join('')+`<p class="small">Scores from 0.5 (no signal) to 1.0 (perfect).</p>`;
+  const M=D.probes.metadata_vs_audio;
+  const row=(l,o)=>bar(l+` <span class="small">(${o.person_auroc_ci95[0].toFixed(2)} to ${o.person_auroc_ci95[1].toFixed(2)})</span>`,o.auroc_person,'util');
+  $('probeMeta').innerHTML=`<div class="small" style="margin:0 0 4px">Murmur present vs absent</div>`+row('Metadata only',M.murmur.metadata_only)+row('Audio only',M.murmur.audio_only)+row('Both',M.murmur.audio_plus_metadata)+`<div class="small" style="margin:14px 0 4px">Abnormal outcome</div>`+row('Metadata only',M.outcome.metadata_only)+row('Audio only',M.outcome.audio_only)+row('Both',M.outcome.audio_plus_metadata);
+  const R=D.reference.murmur_rate_by_campaign;
+  $('probeNote').textContent=`Audio reveals the campaign almost perfectly, yet murmur rates differ only modestly between campaigns (${(R.CC2014*100).toFixed(1)}% and ${(R.CC2015*100).toFixed(1)}%) and metadata alone scores near chance. Detectable is not the same as used: we have not shown that any model exploits it.`;
+}
+/* ---------- recording checker ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const w=-2*Math.PI/len;for(let i=0;i<n;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(w*k),s=Math.sin(w*k),a=i+k,b=a+len/2,tr=re[b]*c-im[b]*s,ti=re[b]*s+im[b]*c;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}
+function synth(){const sr=4000,sec=12,n=sr*sec,x=new Float32Array(n);let rnd=1;const r=()=>(rnd=(rnd*16807)%2147483647)/2147483647-.5;
+  const beat=.82;for(let t=0;t<sec;t+=beat){const add=(t0,f,amp,len)=>{for(let i=0;i<len*sr;i++){const k=Math.floor((t0)*sr)+i;if(k<n)x[k]+=amp*Math.sin(2*Math.PI*f*i/sr)*Math.exp(-i/(len*sr*.35))}};add(t,55,.7,.11);add(t+.3,75,.5,.09)}
+  for(let i=0;i<n;i++)x[i]+=r()*.03;return{x,sr}}
+function analyse(x,sr){
+  const dur=x.length/sr;let peak=0,sum=0,clip=0,sumsq=0;for(const v of x){const a=Math.abs(v);if(a>peak)peak=a;if(a>=.99)clip++;sum+=v;sumsq+=v*v}
+  const rms=Math.sqrt(sumsq/x.length),win=Math.floor(sr*.05);let quiet=0,tot=0;for(let i=0;i+win<=x.length;i+=win){let e=0;for(let j=0;j<win;j++)e+=x[i+j]**2;if(Math.sqrt(e/win)<peak*.02)quiet++;tot++}
+  return{dur,peak,rms,clip:clip/x.length,dc:sum/x.length,quiet:quiet/tot,sr}}
+function verdictList(a){const L=[];
+  const add=(c,t)=>L.push(`<li><span class="dot ${c}"></span><span>${t}</span></li>`);
+  a.sr>=2000?add('ok',`Sample rate ${a.sr.toLocaleString()} Hz is enough to cover heart-sound frequencies.`):add('bad',`Sample rate ${a.sr.toLocaleString()} Hz is too low. Heart sounds need at least 2,000 Hz.`);
+  a.dur>=5?add('ok',`Length ${a.dur.toFixed(1)} s. CirCor recordings run from 5 to 65 s.`):add('warn',`Length ${a.dur.toFixed(1)} s is short. CirCor recordings run from 5 to 65 s.`);
+  a.clip<.001?add('ok','No clipping.'):add(a.clip<.01?'warn':'bad',`${(a.clip*100).toFixed(2)}% of samples are clipped.`);
+  a.quiet<.5?add('ok',`${Math.round(a.quiet*100)}% of the recording is near-silent.`):add('warn',`${Math.round(a.quiet*100)}% of the recording is near-silent. Check the contact.`);
+  Math.abs(a.dc)<.02*Math.max(a.peak,1e-9)||Math.abs(a.dc)<.001?add('ok','No DC offset.'):add('warn','DC offset detected. High-pass filter before analysis.');
+  a.peak>.05?add('ok',`Peak level ${a.peak.toFixed(2)} (full scale is 1).`):add('warn',`Peak level ${a.peak.toFixed(3)} is very low.`);
+  return L.join('')}
+function render(x,sr){
+  const a=analyse(x,sr);$('checks').innerHTML=verdictList(a);
+  const wc=$('wave'),dpr=devicePixelRatio||1;wc.width=wc.clientWidth*dpr;wc.height=150*dpr;const w=wc.getContext('2d');w.scale(dpr,dpr);const W=wc.clientWidth,H=150;
+  w.clearRect(0,0,W,H);w.strokeStyle='#4fd1c5';w.lineWidth=1;w.beginPath();const step=x.length/W;
+  for(let i=0;i<W;i++){let mn=1,mx=-1;for(let j=Math.floor(i*step);j<Math.floor((i+1)*step);j++){const v=x[j];if(v<mn)mn=v;if(v>mx)mx=v}w.moveTo(i,H/2-mx*H/2*.95);w.lineTo(i,H/2-mn*H/2*.95)}w.stroke();
+  const sc=$('spec');sc.width=sc.clientWidth*dpr;sc.height=240*dpr;const s=sc.getContext('2d');s.scale(dpr,dpr);const SW=sc.clientWidth,SH=240,N=256,hop=Math.max(1,Math.floor(x.length/SW)),fmax=Math.min(1000,sr/2),bins=Math.floor(fmax/(sr/N));
+  const col=[];let maxv=1e-9;for(let c=0;c<SW;c++){const st=c*hop,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++){const v=x[st+i]||0;re[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(N-1)))}fft(re,im);const m=new Float64Array(bins);for(let b=0;b<bins;b++){m[b]=Math.log10(1e-6+Math.hypot(re[b],im[b]));if(m[b]>maxv)maxv=m[b]}col.push(m)}
+  const min=maxv-3.2;for(let c=0;c<SW;c++)for(let b=0;b<bins;b++){const t=Math.max(0,Math.min(1,(col[c][b]-min)/3.2));s.fillStyle=`rgb(${Math.round(15+t*t*240)},${Math.round(29+t*190)},${Math.round(27+t*150*(1-t*.3))})`;s.fillRect(c,SH-(b+1)*SH/bins,1.2,SH/bins+1)}
+  $('specNote').textContent=`Waveform on top, spectrogram below (0 to ${Math.round(fmax).toLocaleString()} Hz). ${a.sr.toLocaleString()} Hz sample rate, ${a.dur.toFixed(1)} s.`}
+async function loadFile(f){try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),buf=await ctx.decodeAudioData(await f.arrayBuffer());render(buf.getChannelData(0),buf.sampleRate)}catch(e){$('checks').innerHTML=`<li><span class="dot bad"></span><span>This file could not be read. Use an uncompressed WAV file.</span></li>`}}
+function buildChecker(){
+  $('synth').onclick=()=>{const s=synth();render(s.x,s.sr)};
+  $('pick').onclick=()=>$('file').click();$('file').onchange=e=>e.target.files[0]&&loadFile(e.target.files[0]);
+  const d=$('drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',e=>e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0]));
+  const s=synth();render(s.x,s.sr)}
+buildDial();buildControls();buildOverlap();drawCost();buildProbes();buildChecker();
+if(!reduce){drawDial(MIN,MIN);setTimeout(()=>update(),250)}else update();
+</script>
+</body>
+</html>

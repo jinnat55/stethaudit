@@ -1,0 +1,226 @@
+{
+ "Extra trees (deep)": {
+  "A_recording": {
+   "auroc_recording": 0.778288948860261,
+   "auroc_person": 0.7891505903013034,
+   "cost": 16565.155812709596,
+   "missed_abnormal_per_1000": 297.0367789785552,
+   "flagged_normal_per_1000": 85.82744165320759,
+   "patient_overlap": 441.95,
+   "person_overlap": 428.0
+  },
+  "B_patient_id": {
+   "auroc_recording": 0.7095016382789576,
+   "auroc_person": 0.7432567827788455,
+   "cost": 16238.238751410387,
+   "missed_abnormal_per_1000": 290.4631891163602,
+   "flagged_normal_per_1000": 85.8090269020991,
+   "patient_overlap": 0.0,
+   "person_overlap": 16.4
+  },
+  "C_person": {
+   "auroc_recording": 0.7173086838530297,
+   "auroc_person": 0.7575558592748883,
+   "cost": 15973.439024390242,
+   "missed_abnormal_per_1000": 285.3658536585366,
+   "flagged_normal_per_1000": 86.58536585365854,
+   "patient_overlap": 0.0,
+   "person_overlap": 0.0
+  },
+  "gap_auroc_recording": {
+   "mean": 0.060980265007231325,
+   "ci95": [
+    0.04340152746914523,
+    0.07612346737830376
+   ],
+   "seeds_positive": 19,
+   "n_seeds": 20
+  },
+  "gap_auroc_person": {
+   "mean": 0.031594731026415156,
+   "ci95": [
+    0.01046832433807846,
+    0.05229093689606995
+   ],
+   "seeds_positive": 15,
+   "n_seeds": 20
+  },
+  "gap_cost": {
+   "mean": 591.7167883193493,
+   "ci95": [
+    -107.92707536475328,
+    1235.8511667657558
+   ],
+   "seeds_positive": 13,
+   "n_seeds": 20
+  }
+ },
+ "Logistic regression": {
+  "A_recording": {
+   "auroc_recording": 0.765419148972283,
+   "auroc_person": 0.7714218021055392,
+   "cost": 16804.872278869447,
+   "missed_abnormal_per_1000": 303.0296906325516,
+   "flagged_normal_per_1000": 91.82035330720392,
+   "patient_overlap": 441.95,
+   "person_overlap": 428.0
+  },
+  "B_patient_id": {
+   "auroc_recording": 0.7218780981732139,
+   "auroc_person": 0.7388370496287888,
+   "cost": 16423.95863076995,
+   "missed_abnormal_per_1000": 295.1061861003493,
+   "flagged_normal_per_1000": 90.45202388608814,
+   "patient_overlap": 0.0,
+   "person_overlap": 16.4
+  },
+  "C_person": {
+   "auroc_recording": 0.7346384579972902,
+   "auroc_person": 0.7598701944769874,
+   "cost": 16010.024390243902,
+   "missed_abnormal_per_1000": 286.2804878048781,
+   "flagged_normal_per_1000": 87.5,
+   "patient_overlap": 0.0,
+   "person_overlap": 0.0
+  },
+  "gap_auroc_recording": {
+   "mean": 0.03078069097499291,
+   "ci95": [
+    0.013134568230540322,
+    0.04982910888118994
+   ],
+   "seeds_positive": 14,
+   "n_seeds": 20
+  },
+  "gap_auroc_person": {
+   "mean": 0.011551607628551957,
+   "ci95": [
+    -0.009214408875423939,
+    0.03387507550223195
+   ],
+   "seeds_positive": 12,
+   "n_seeds": 20
+  },
+  "gap_cost": {
+   "mean": 794.8478886255436,
+   "ci95": [
+    -39.47552171199069,
+    1580.2070202868538
+   ],
+   "seeds_positive": 15,
+   "n_seeds": 20
+  }
+ },
+ "Neural net (MLP, log-mel)": {
+  "A_recording": {
+   "auroc_recording": 0.756084831203218,
+   "auroc_person": 0.7679988665760209,
+   "cost": 16690.02968481921,
+   "missed_abnormal_per_1000": 300.15862578129565,
+   "flagged_normal_per_1000": 88.94928845594794,
+   "patient_overlap": 441.95,
+   "person_overlap": 428.0
+  },
+  "B_patient_id": {
+   "auroc_recording": 0.7051822064167508,
+   "auroc_person": 0.7421613496548394,
+   "cost": 16539.713305947353,
+   "missed_abnormal_per_1000": 298.0000529797843,
+   "flagged_normal_per_1000": 93.34589076552325,
+   "patient_overlap": 0.0,
+   "person_overlap": 16.4
+  },
+  "C_person": {
+   "auroc_recording": 0.7195122809709652,
+   "auroc_person": 0.7628524841193316,
+   "cost": 16107.58536585366,
+   "missed_abnormal_per_1000": 288.7195121951219,
+   "flagged_normal_per_1000": 89.93902439024389,
+   "patient_overlap": 0.0,
+   "person_overlap": 0.0
+  },
+  "gap_auroc_recording": {
+   "mean": 0.03657255023225285,
+   "ci95": [
+    0.012616037499109951,
+    0.06004555983696844
+   ],
+   "seeds_positive": 16,
+   "n_seeds": 20
+  },
+  "gap_auroc_person": {
+   "mean": 0.005146382456689152,
+   "ci95": [
+    -0.023867177872187468,
+    0.03589181756737699
+   ],
+   "seeds_positive": 11,
+   "n_seeds": 20
+  },
+  "gap_cost": {
+   "mean": 582.4443189655491,
+   "ci95": [
+    -183.82337349955802,
+    1321.630779644051
+   ],
+   "seeds_positive": 13,
+   "n_seeds": 20
+  }
+ },
+ "Random forest": {
+  "A_recording": {
+   "auroc_recording": 0.7631545224638049,
+   "auroc_person": 0.7724406835703101,
+   "cost": 16709.277518348266,
+   "missed_abnormal_per_1000": 300.63982161952214,
+   "flagged_normal_per_1000": 89.43048429417449,
+   "patient_overlap": 441.95,
+   "person_overlap": 428.0
+  },
+  "B_patient_id": {
+   "auroc_recording": 0.7093207414807858,
+   "auroc_person": 0.7400206277346415,
+   "cost": 16354.601600793554,
+   "missed_abnormal_per_1000": 293.3722603509393,
+   "flagged_normal_per_1000": 88.7180981366783,
+   "patient_overlap": 0.0,
+   "person_overlap": 16.4
+  },
+  "C_person": {
+   "auroc_recording": 0.7171787536818459,
+   "auroc_person": 0.752853464617034,
+   "cost": 16034.414634146344,
+   "missed_abnormal_per_1000": 286.890243902439,
+   "flagged_normal_per_1000": 88.10975609756098,
+   "patient_overlap": 0.0,
+   "person_overlap": 0.0
+  },
+  "gap_auroc_recording": {
+   "mean": 0.04597576878195904,
+   "ci95": [
+    0.025874850525830512,
+    0.0653722014399129
+   ],
+   "seeds_positive": 18,
+   "n_seeds": 20
+  },
+  "gap_auroc_person": {
+   "mean": 0.019587218953276076,
+   "ci95": [
+    -0.00330177565634418,
+    0.042858866562241325
+   ],
+   "seeds_positive": 11,
+   "n_seeds": 20
+  },
+  "gap_cost": {
+   "mean": 674.862884201929,
+   "ci95": [
+    -20.57614927501117,
+    1395.2946882654064
+   ],
+   "seeds_positive": 11,
+   "n_seeds": 20
+  }
+ }
+}
