@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StethAudit</title>
+<style>body{margin:0;background:#0a1128;color:#c9d3ff;font:16px system-ui;display:grid;place-items:center;min-height:100vh}a{color:#12d6c4}</style></head>
+<body><p id="m">Loading StethAudit… If this stays blank, open <a href="https://github.com/jinnat55/stethaudit">github.com/jinnat55/stethaudit</a> and use <code>web/index.html</code>.</p>
+<script>
+fetch('https://raw.githubusercontent.com/jinnat55/stethaudit/main/web/index.src.html',{cache:'no-cache'})
+ .then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})
+ .then(t=>{document.open();document.write(t);document.close()})
+ .catch(e=>{document.getElementById('m').textContent='Could not load the dashboard ('+e.message+'). Open github.com/jinnat55/stethaudit and use web/index.html.'});
+</script></body></html>
