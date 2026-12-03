@@ -28,6 +28,9 @@ Python (scikit-learn, librosa) on the public CirCor DigiScope v1.0.3 training se
 
 **With another month.** A spectrogram CNN and a second dataset (PhysioNet/CinC 2016) to test cross-dataset transfer; permutation tests for shortcut use; user-uploaded predictions with a full report; and conversations with digital-stethoscope developers about whether a leakage report fits their validation process.
 
+## Evidence the problem is real
+The literature already names this risk. A 2026 systematic review of phonocardiogram machine learning lists missing patient-level separation as a high risk of data leakage (https://www.tandfonline.com/doi/full/10.1080/10255842.2026.2690183). A 2026 Frontiers paper recommends subject-level partitioning as a routine safeguard (https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2026.1927399/full). Another group reports that the official PhysioNet 2016 split has patients on both sides and removed them before training (https://arxiv.org/pdf/2509.23454). The stakes are practical: FDA-cleared AI stethoscopes are now sold to clinicians, for example Eko's CORE 300 at $199 plus a $119.99 yearly AI subscription (https://hlth.com/insights/news/eko-health-launches-fda-cleared-core-300-stethoscope-with-ai-assisted-heart-murmur-detection), so how such scores are validated matters. What we have not shown is that anyone would pay for an audit tool; we have not interviewed buyers.
+
 ## Attribution
 Data: Oliveira J. et al., The CirCor DigiScope Phonocardiogram Dataset v1.0.3, PhysioNet (2022), Open Data Commons Attribution License 1.0. Raw audio is not redistributed. Cost model: Reyna M. et al., George B. Moody PhysioNet Challenge 2022, PLOS Digital Health (2023). Libraries: scikit-learn, librosa, NumPy, pandas, three.js. Code is MIT-licensed.
 
