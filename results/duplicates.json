@@ -1,0 +1,7 @@
+{
+  "files": 3163,
+  "exact_duplicate_groups": 0,
+  "median_nearest_neighbour_distance": 5.177,
+  "near_duplicates_lt_0.5_across_people": 0,
+  "note": "Standardised feature space; 0.5 is about a tenth of the median nearest-neighbour distance."
+}

@@ -92,6 +92,8 @@ The first run extracts features (about one minute) and caches them in `.cache/`.
 
 ## Limitations
 
+- Duplicate check: no exact duplicate WAV files (MD5) and no near-duplicate recordings across different people in the public training set (`scripts/check_duplicates.py`, `results/duplicates.json`). Other papers report overlap between the Challenge's official validation release and training release; we did not test that release here.
+
 - Held-out data is our own split of the public 60%. The Challenge's hidden 40% is not available to us, so none of our numbers are comparable with Challenge rankings.
 - Murmur labels come from a single annotator and "murmur present" is not a diagnosis. The cost model uses a separate expert outcome label.
 - The leakage effect we measure is modest and model-dependent. Stronger deep models might show more, which we did not test.
