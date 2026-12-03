@@ -7,7 +7,7 @@
 Built for *AI for Medicine: A Global Student Hackathon on the Future of Care*.
 
 - Live dashboard: `web/index.html` (one file, opens in any browser, no install). Hosted dashboard: https://huggingface.co/spaces/jinnatara/stethaudit (no install).
-- Demo video: _added at submission_.
+- Demo video: https://youtu.be/1WHud1LB6ZU.
 
 ### Audit your own split
 
