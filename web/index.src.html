@@ -300,10 +300,12 @@ footer p{max-width:62em;margin:0 0 8px}
 <script id="scenedata" type="application/json">/*SCENE*/</script>
 <script id="linkdata" type="application/json">/*LINKS*/</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
-<script>
-const D=JSON.parse(document.getElementById('data').textContent);
-const S=JSON.parse(document.getElementById('scenedata').textContent);
-const LK=JSON.parse(document.getElementById('linkdata').textContent).patient_to_person;
+<script type="module">
+const RAW='https://raw.githubusercontent.com/jinnat55/stethaudit/main/';
+const J=async(id,path)=>{const t=document.getElementById(id).textContent.trim();if(t&&!t.startsWith('/*'))return JSON.parse(t);return (await fetch(RAW+path)).json()};
+let D,S,LK;
+try{[D,S]=await Promise.all([J('data','web/data.json'),J('scenedata','web/scene.json')]);LK=(await J('linkdata','stethaudit/circor_links.json')).patient_to_person}
+catch(e){document.body.insertAdjacentHTML('afterbegin','<p style="padding:24px;font:16px system-ui">Could not load the result files. Open the copy in the GitHub repository (web/index.html), which carries them inline.</p>');throw e}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=(x,d=3)=>x.toFixed(d), $=id=>document.getElementById(id);
 const MODELS=Object.keys(D.summary); let cur=MODELS[0], met='auroc_recording';
