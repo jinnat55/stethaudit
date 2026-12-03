@@ -4,92 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StethAudit: how much of a heart-sound score is real?</title>
-<meta name="description" content="Research and quality-assurance tool that measures how patient leakage inflates heart-sound model scores on the CirCor DigiScope dataset.">
+<meta name="description" content="Research and quality-assurance tool that measures how patient leakage inflates heart-sound model scores on the CirCor DigiScope dataset, and audits your own train/test split.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bench:#dfe5e1; --porcelain:#f3f5f1; --paper:#fbfbf8; --ink:#14211f; --ink2:#41504d; --ink3:#6c7a77;
-  --teal:#0d5c58; --teal2:#2c8a84; --brass:#b08d57; --brass2:#7d6338; --rust:#b4472b; --line:#c9d2ce;
+  --navy:#0a1128; --navy2:#142057; --paper:#f3f6ff; --card:#fff; --ink:#0d1430; --ink2:#46507a; --ink3:#6b7599; --line:#d9e0f6;
+  --blue:#3b6cff; --aqua:#12d6c4; --coral:#ff5b4d; --sun:#ffc02e; --lilac:#8a6bff;
   --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
   --body:"Instrument Sans","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1200px 600px at 78% -10%,#f7f9f6 0,transparent 60%),var(--bench);color:var(--ink);font:400 17px/1.6 var(--body);font-variant-numeric:tabular-nums}
-a{color:var(--teal)}
-:focus-visible{outline:3px solid var(--teal2);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* hero with the 3D scene */
+.stage{position:relative;background:radial-gradient(900px 520px at 50% 108%,#2a3d99 0,transparent 70%),linear-gradient(#0a1128,#101a4a);color:#fff;overflow:hidden;border-radius:0 0 44px 44px;box-shadow:0 30px 70px rgba(20,32,87,.35)}
+.sceneBox{position:relative;height:clamp(380px,46vh,520px)}
+#scene{position:absolute;inset:0;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
+#scene canvas{display:block;width:100%;height:100%}
 header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
-.mark{font:800 22px/1 var(--display);letter-spacing:-.02em}
-.mark i{font-style:normal;color:var(--teal)}
-nav a{margin-left:22px;font-size:15px;color:var(--ink2);text-decoration:none;font-weight:500}
-nav a:hover{color:var(--teal)}
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:44px;align-items:center;padding:34px 0 64px}
-h1{font:800 clamp(38px,5.6vw,66px)/1.02 var(--display);letter-spacing:-.035em;margin:0 0 20px}
-.lede{font-size:19px;color:var(--ink2);max-width:34em;margin:0 0 22px}
-.notice{font-size:14.5px;color:var(--ink2);border-left:3px solid var(--brass);padding:4px 0 4px 14px;max-width:34em}
-.controls{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
-.chip{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink2);font:500 14.5px var(--body);padding:9px 14px;border-radius:999px;cursor:pointer;box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(20,33,31,.06)}
-.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 2px 8px rgba(13,92,88,.35)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);margin-top:12px}
-.seg button{appearance:none;border:0;background:transparent;font:500 14.5px var(--body);color:var(--ink2);padding:9px 15px;cursor:pointer}
+.mark{font:800 23px/1 var(--display);letter-spacing:-.02em;color:#fff}
+.mark i{font-style:normal;background:linear-gradient(90deg,var(--aqua),var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{margin-left:22px;font-size:15px;color:#c9d3ff;text-decoration:none;font-weight:500}
+nav a:hover{color:#fff}
+.heroText{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:34px;align-items:end;padding:6px 0 4px}
+h1{font:800 clamp(38px,4.8vw,64px)/1 var(--display);letter-spacing:-.035em;margin:0 0 18px;text-shadow:0 4px 30px rgba(10,17,40,.7)}
+.lede{font-size:19px;color:#d6defd;margin:0 0 18px;text-shadow:0 2px 14px rgba(10,17,40,.8)}
+.notice{font-size:14px;color:#b9c6f7;border-left:3px solid var(--sun);padding:3px 0 3px 12px;margin:0;max-width:34em;text-shadow:0 2px 10px rgba(10,17,40,.8)}
+.hud{display:grid;grid-template-columns:auto 1fr;gap:16px 26px;align-items:end;padding:14px 0 28px}
+.splitBtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.pill{appearance:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);backdrop-filter:blur(8px);color:#e5eaff;font:600 15px var(--body);padding:11px 18px;border-radius:999px;cursor:pointer;transition:transform .15s,background .15s}
+.pill:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)}
+.pill[aria-pressed=true]{background:linear-gradient(135deg,var(--aqua),var(--blue));border-color:transparent;color:#04112b;box-shadow:0 10px 26px rgba(18,214,196,.35)}
+.readout{justify-self:end;text-align:right;max-width:24em}
+.readout b{display:block;font:800 clamp(44px,5.4vw,72px)/.95 var(--display);letter-spacing:-.04em}
+.readout .lab{font-size:15px;color:#c9d3ff}
+.legendRow{grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:#c9d3ff}
+.legendRow span{display:inline-flex;align-items:center;gap:7px}
+.legendRow i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+.sideTag{position:absolute;top:10px;font:700 14px var(--display);letter-spacing:.02em;padding:7px 13px;border-radius:12px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);pointer-events:none;color:#fff}
+.sideTag small{display:block;font:500 12.5px var(--body);color:#c2cdf7}
+#tagL{left:max(14px,calc(50% - 560px))} #tagR{right:max(14px,calc(50% - 560px))}
+#noGL{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:26em;text-align:center;color:#c9d3ff;font-size:15px}
+
+/* bright sections */
+section.band{padding:72px 0}
+section.alt{background:linear-gradient(180deg,#eaf0ff,#f3f6ff)}
+h2{font:800 clamp(30px,3.6vw,46px)/1.05 var(--display);letter-spacing:-.035em;margin:0 0 12px;max-width:19em}
+.sub{color:var(--ink2);max-width:41em;margin:0 0 30px}
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px 26px;box-shadow:0 2px 0 #fff inset,0 24px 50px rgba(59,108,255,.13),0 4px 10px rgba(20,32,87,.06)}
+.tilt{transition:transform .25s}
+.tilt:hover{transform:translateY(-4px)}
+.chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink2);font:600 14.5px var(--body);padding:10px 16px;border-radius:999px;cursor:pointer;box-shadow:0 4px 10px rgba(20,32,87,.06)}
+.chip[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--lilac));color:#fff;border-color:transparent;box-shadow:0 10px 22px rgba(59,108,255,.35)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{appearance:none;border:0;background:transparent;font:600 14.5px var(--body);color:var(--ink2);padding:10px 16px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.instrument{position:relative;filter:drop-shadow(0 30px 28px rgba(20,33,31,.22)) drop-shadow(0 6px 8px rgba(20,33,31,.16))}
+.dialRow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;align-items:center}
+.instrument{filter:drop-shadow(0 30px 28px rgba(20,32,87,.25)) drop-shadow(0 6px 8px rgba(20,32,87,.15))}
 .instrument svg{width:100%;height:auto;display:block}
-.read{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px;background:linear-gradient(#fdfdfb,#eef1ed);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(20,33,31,.1)}
+.read{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px rgba(59,108,255,.12)}
 .read div{padding:14px 18px}
 .read div+div{border-left:1px solid var(--line)}
-.read b{display:block;font:700 34px/1.1 var(--display);letter-spacing:-.02em}
+.read b{display:block;font:800 34px/1.1 var(--display);letter-spacing:-.02em}
 .read span{font-size:14px;color:var(--ink3)}
-.read .a b{color:var(--brass2)} .read .c b{color:var(--teal)} .read .g b{color:var(--rust)}
+.read .a b{color:var(--coral)} .read .c b{color:var(--blue)} .read .g b{color:#d98f00}
 .verdict{margin:12px 2px 0;font-size:15px;color:var(--ink2);min-height:3.2em}
-/* sections */
-section.band{padding:58px 0;border-top:1px solid var(--line)}
-h2{font:700 clamp(28px,3.4vw,40px)/1.1 var(--display);letter-spacing:-.03em;margin:0 0 12px;max-width:20em}
-.sub{color:var(--ink2);max-width:40em;margin:0 0 30px}
-.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
-.panel{background:linear-gradient(#fdfdfb,#f0f3ef);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 1px 0 #fff inset,0 14px 30px rgba(20,33,31,.09)}
-.rail{margin:0 0 20px}
-.rail:last-child{margin:0}
+.rail{margin:0 0 20px}.rail:last-child{margin:0}
 .rail .t{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:16px}
 .rail .t em{font-style:normal;color:var(--ink3);font-weight:400;font-size:14.5px}
-.track{height:22px;border-radius:11px;background:#e1e7e3;box-shadow:inset 0 2px 4px rgba(20,33,31,.16);margin:8px 0 6px;overflow:hidden}
-.fill{height:100%;border-radius:11px;background:linear-gradient(#d4623f,#a43b21);box-shadow:0 1px 0 rgba(255,255,255,.4) inset;min-width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.track{height:22px;border-radius:11px;background:#e6ebfb;box-shadow:inset 0 2px 4px rgba(20,32,87,.15);margin:8px 0 6px;overflow:hidden}
+.fill{height:100%;border-radius:11px;background:linear-gradient(90deg,var(--sun),var(--coral));min-width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .rail p{margin:0;font-size:14.5px;color:var(--ink2)}
 .legend{font-size:14px;color:var(--ink3);margin-top:14px}
 svg.chart{width:100%;height:auto;display:block}
 .chart text{font:500 12.5px var(--body);fill:var(--ink3)}
-.chart .lab{font:600 13px var(--body);fill:var(--ink)}
-.callout{margin:18px 0 0;padding:14px 18px;background:#f8efe8;border:1px solid #e7cbbb;border-radius:14px;font-size:15.5px;color:#5a2a1b}
+.chart .lab{font:700 13px var(--body);fill:var(--ink)}
+.callout{margin:18px 0 0;padding:16px 20px;background:linear-gradient(135deg,#fff4e6,#ffe9e5);border:1px solid #ffd2c4;border-radius:16px;font-size:15.5px;color:#6a2a1c}
 .probe{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:15px}
-.probe .bar{position:relative;height:16px;border-radius:8px;background:#e1e7e3;box-shadow:inset 0 2px 3px rgba(20,33,31,.15)}
-.probe .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(var(--teal2),var(--teal))}
-.probe .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
-.probe.util .bar i{background:linear-gradient(#c9a26a,var(--brass2))}
+.probe .bar{position:relative;height:16px;border-radius:8px;background:#e6ebfb;box-shadow:inset 0 2px 3px rgba(20,32,87,.14)}
+.probe .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--lilac))}
+.probe .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+.probe.util .bar i{background:linear-gradient(90deg,var(--aqua),var(--blue))}
 .probe b{text-align:right;font-weight:600}
 .small{font-size:14px;color:var(--ink3)}
-/* checker */
-.drop{border:2px dashed #aab7b2;border-radius:18px;padding:26px;text-align:left;background:rgba(255,255,255,.5)}
-.drop.over{border-color:var(--teal);background:#eaf4f2}
-.btn{appearance:none;border:0;background:var(--teal);color:#fff;font:600 15.5px var(--body);padding:12px 18px;border-radius:12px;cursor:pointer;box-shadow:0 6px 14px rgba(13,92,88,.3)}
-.btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.btn+.btn{margin-left:10px}
-canvas{width:100%;display:block;border-radius:12px;background:#0f1d1b}
+.btn{appearance:none;border:0;background:linear-gradient(135deg,var(--blue),var(--lilac));color:#fff;font:600 15.5px var(--body);padding:12px 18px;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(59,108,255,.32)}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.drop{border:2px dashed #aebbe9;border-radius:20px;padding:24px;background:rgba(255,255,255,.6)}
+.drop.over{border-color:var(--blue);background:#eaf0ff}
+canvas.sig{width:100%;display:block;border-radius:14px;background:#0a1128}
 .checks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 .checks li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:15.5px}
-.dot{width:14px;height:14px;border-radius:50%;margin-top:6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
-.ok{background:var(--teal2)} .warn{background:#d8a43a} .bad{background:var(--rust)}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
-.cols h3{font:700 20px/1.2 var(--display);margin:0 0 8px;letter-spacing:-.02em}
-.cols p{margin:0;color:var(--ink2);font-size:16px}
-footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--ink2);font-size:14.5px}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:6px}
+.ok{background:var(--aqua)} .warn{background:var(--sun)} .bad{background:var(--coral)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:26px}
+.cols .panel h3{font:700 21px/1.2 var(--display);margin:0 0 8px;letter-spacing:-.02em}
+.cols .panel p{margin:0;color:var(--ink2);font-size:16px}
+.cols .panel:nth-child(1){border-top:5px solid var(--blue)}.cols .panel:nth-child(2){border-top:5px solid var(--sun)}.cols .panel:nth-child(3){border-top:5px solid var(--coral)}
+
+/* split auditor */
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:#fbfcff}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0 0}
+.stat{border-radius:18px;padding:14px 16px;background:#f3f6ff;border:1px solid var(--line)}
+.stat b{display:block;font:800 36px/1.05 var(--display);letter-spacing:-.03em}
+.stat span{font-size:14px;color:var(--ink2)}
+.stat.bad{background:#fff1ef;border-color:#ffc9c2}.stat.bad b{color:var(--coral)}
+.stat.warn{background:#fff8e3;border-color:#ffe29a}.stat.warn b{color:#d98f00}
+.stat.good{background:#e6fbf8;border-color:#a8efe7}.stat.good b{color:#0a9c8e}
+.auditVerdict{margin:16px 0 0;padding:14px 18px;border-radius:16px;font-size:15.5px;background:#eef2ff;border:1px solid var(--line)}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef2ff;padding:2px 6px;border-radius:6px}
+footer{padding:44px 0 70px;color:var(--ink2);font-size:14.5px}
 footer p{max-width:62em;margin:0 0 8px}
 @media (max-width:900px){
-  .hero,.two{grid-template-columns:1fr;gap:30px}
+  .two,.dialRow{grid-template-columns:1fr;gap:30px}
   .cols{grid-template-columns:1fr}
   nav{display:none}
+  .heroText{grid-template-columns:1fr;gap:12px}
+  .sceneBox{height:520px}
+  .hud{grid-template-columns:1fr}.readout{justify-self:start;text-align:left}
   .probe{grid-template-columns:110px 1fr 54px}
   .read b{font-size:26px}
 }
@@ -97,114 +136,370 @@ footer p{max-width:62em;margin:0 0 8px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="top"><div class="mark">Steth<i>Audit</i></div>
-<nav aria-label="Sections"><a href="#split">The split</a><a href="#runs">Twenty runs</a><a href="#cost">Cost</a><a href="#shortcuts">Shortcuts</a><a href="#check">Check a recording</a></nav></header>
 
-<main>
-<div class="hero">
-  <div>
-    <h1>One model, one dataset, two different scores.</h1>
-    <p class="lede">Split heart-sound recordings at random and the same person lands in training and in testing, so the model looks better than it is. Split by person and the score drops. StethAudit measures that drop across twenty paired runs.</p>
-    <p class="notice">Research and quality-assurance software for evaluating heart-sound datasets and models. It does not diagnose, screen or triage anyone, and it never shows a result for a single recording.</p>
-    <div class="controls" role="group" aria-label="Model" id="models"></div>
-    <div class="seg" role="group" aria-label="Metric" id="metric">
-      <button type="button" data-m="auroc_recording" aria-pressed="true">Score per recording</button>
-      <button type="button" data-m="auroc_person" aria-pressed="false">Score per person</button>
+<div class="stage" id="stage">
+  <div class="wrap">
+    <header class="top"><div class="mark">Steth<i>Audit</i></div>
+    <nav aria-label="Sections"><a href="#audit">Audit your split</a><a href="#dial">The gap</a><a href="#runs">Twenty runs</a><a href="#cost">Cost</a><a href="#shortcuts">Shortcuts</a><a href="#check">Check a recording</a></nav></header>
+    <div class="heroText">
+      <h1>Every orb is a person. Watch the leak.</h1>
+      <p class="lede">Split heart-sound recordings at random and the same person lands in training and in testing, so the score looks better than it is. Switch the split and see who crosses the line.</p>
     </div>
   </div>
-  <div>
-    <div class="instrument" aria-hidden="true" id="dialWrap"></div>
-    <div class="read" aria-live="polite">
-      <div class="a"><b id="vA">-</b><span>Random recording split</span></div>
-      <div class="c"><b id="vC">-</b><span>Split by person</span></div>
-      <div class="g"><b id="vG">-</b><span id="vGl">Score inflation</span></div>
+  <div class="sceneBox">
+    <div id="scene" aria-hidden="true"></div>
+    <div class="sideTag" id="tagL" aria-hidden="true">Training set<small id="nL"></small></div>
+    <div class="sideTag" id="tagR" aria-hidden="true">Test set<small id="nR"></small></div>
+    <div id="noGL">The 3D view needs WebGL, which this browser does not offer. The numbers below show the same result.</div>
+  </div>
+  <div class="wrap">
+    <div class="hud">
+      <div class="splitBtns" role="group" aria-label="How the data is split" id="splitBtns">
+        <button type="button" class="pill" data-k="A" aria-pressed="true">Random recordings</button>
+        <button type="button" class="pill" data-k="B" aria-pressed="false">Grouped by patient ID</button>
+        <button type="button" class="pill" data-k="C" aria-pressed="false">Grouped by person</button>
+      </div>
+      <div class="readout" aria-live="polite"><b id="bigN">0</b><span class="lab" id="bigL"></span></div>
+      <div class="legendRow">
+        <span style="color:#6f93ff"><i style="background:#6f93ff"></i><em style="color:#c9d3ff;font-style:normal">in training</em></span>
+        <span style="color:#12d6c4"><i style="background:#12d6c4"></i><em style="color:#c9d3ff;font-style:normal">in test</em></span>
+        <span style="color:#ff5b4d"><i style="background:#ff5b4d"></i><em style="color:#c9d3ff;font-style:normal">leaks across (same patient ID)</em></span>
+        <span style="color:#ffc02e"><i style="background:#ffc02e"></i><em style="color:#c9d3ff;font-style:normal">hidden leak (two IDs, one person)</em></span>
+        <span>Drag to turn the scene. One seed, 816 people.</span>
+      </div>
+      <p class="notice" style="grid-column:1/-1;max-width:none">Research and quality-assurance software for heart-sound datasets and models. It does not diagnose, screen or triage anyone, and never shows a result for a single recording.</p>
     </div>
-    <p class="verdict" id="verdict"></p>
   </div>
 </div>
 
-<section class="band" id="split">
-  <div class="two">
-    <div>
-      <h2>Who ends up on both sides of the split</h2>
-      <p class="sub">The public CirCor training set lists 942 patient IDs, but 70 people were recorded in both the 2014 and 2015 campaigns under two IDs. Grouping on the patient ID alone still lets some of them leak. StethAudit links the IDs first and groups by person.</p>
-      <p class="small" id="datasetNote"></p>
+<main>
+<section class="band" id="audit">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>Audit your own split</h2>
+        <p class="sub">Paste or drop a CSV with a patient ID column and a split column (train or test). StethAudit tells you how many patient IDs and how many people sit on both sides, including leaks hidden by the 70 people recorded under two IDs. It runs in your browser, and the same check is a command line: <code>python -m stethaudit.audit_split split.csv</code>.</p>
+        <div class="btns">
+          <button class="btn" type="button" id="exA">Try: random recordings</button>
+          <button class="btn alt" type="button" id="exB">Try: grouped by patient ID</button>
+          <button class="btn alt" type="button" id="exC">Try: grouped by person</button>
+          <button class="btn alt" type="button" id="pickCsv">Choose a CSV file</button>
+          <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden>
+        </div>
+        <p class="small" style="margin-top:12px">The three examples are the seed-0 splits shown above. Your file never leaves this page.</p>
+      </div>
+      <div class="panel">
+        <div class="drop" id="csvDrop"><textarea id="csvText" aria-label="Split CSV" spellcheck="false" placeholder="patient_id,split&#10;2530,train&#10;2530,test&#10;50782,test"></textarea></div>
+        <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="runAudit">Run audit</button><button class="btn alt" type="button" id="dlAudit" disabled>Download report (JSON)</button></div>
+        <div class="stats" id="auditStats" aria-live="polite"></div>
+        <div class="auditVerdict" id="auditVerdict" hidden></div>
+      </div>
     </div>
-    <div class="panel" id="overlapPanel"></div>
+  </div>
+</section>
+
+<section class="band alt" id="dial">
+  <div class="wrap">
+    <h2>One model, one dataset, two different scores</h2>
+    <p class="sub">The brass-and-glass dial shows twenty paired runs. Same model, same recordings, only the split changes.</p>
+    <div class="dialRow">
+      <div>
+        <div class="instrument" aria-hidden="true" id="dialWrap"></div>
+        <div class="read" aria-live="polite">
+          <div class="a"><b id="vA">-</b><span>Random recording split</span></div>
+          <div class="c"><b id="vC">-</b><span>Split by person</span></div>
+          <div class="g"><b id="vG">-</b><span id="vGl">Score inflation</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="controls" role="group" aria-label="Model" id="models"></div>
+        <div class="seg" role="group" aria-label="Metric" id="metric">
+          <button type="button" data-m="auroc_recording" aria-pressed="true">Score per recording</button>
+          <button type="button" data-m="auroc_person" aria-pressed="false">Score per person</button>
+        </div>
+        <p class="verdict" id="verdict"></p>
+        <div class="panel tilt" style="margin-top:16px">
+          <h3 style="margin:0 0 6px;font:700 20px var(--display)">Who ends up on both sides (average of 20 seeds)</h3>
+          <div id="overlapPanel" style="margin-top:14px"></div>
+          <p class="small" id="datasetNote" style="margin:14px 0 0"></p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="band" id="runs">
-  <h2>Twenty paired runs, not one lucky split</h2>
-  <p class="sub">Each row is one random seed. The same model and the same recordings are scored under both splits, so the line between the two dots is that seed's inflation.</p>
-  <div class="panel"><svg class="chart" id="runsChart" role="img" aria-label="Paired scores for twenty seeds under the random recording split and the person split"></svg>
-  <p class="legend" id="runsLegend"></p></div>
+  <div class="wrap">
+    <h2>Twenty paired runs, not one lucky split</h2>
+    <p class="sub">Each row is one random seed. The line between the two dots is that seed's inflation.</p>
+    <div class="panel"><svg class="chart" id="runsChart" role="img" aria-label="Paired scores for twenty seeds under the random recording split and the person split"></svg>
+    <p class="legend" id="runsLegend"></p></div>
+  </div>
 </section>
 
-<section class="band" id="cost">
-  <h2>What the 2022 Challenge cost model says</h2>
-  <p class="sub">Average cost per person if the top 25% of scores are sent for expert review. Lower is better. The cost model charges $50,000 for a missed abnormal outcome, $10,000 for treating one, and a rising fee for expert time.</p>
-  <div class="panel"><svg class="chart" id="costChart" role="img" aria-label="Cost per person for four models and three reference policies"></svg></div>
-  <div class="callout" id="costCallout"></div>
+<section class="band alt" id="cost">
+  <div class="wrap">
+    <h2>What the 2022 Challenge cost model says</h2>
+    <p class="sub">Average cost per person if the top 25% of scores are sent for expert review. Lower is better. The cost model charges $50,000 for a missed abnormal outcome, $10,000 for treating one, and a rising fee for expert time.</p>
+    <div class="panel"><svg class="chart" id="costChart" role="img" aria-label="Cost per person for four models and three reference policies"></svg></div>
+    <div class="callout" id="costCallout"></div>
+  </div>
 </section>
 
 <section class="band" id="shortcuts">
-  <div class="two">
+  <div class="wrap two">
     <div>
       <h2>Can the audio give away how it was recorded?</h2>
-      <p class="sub">A model can learn the recording setup instead of the heart. Teal bars show how well a classifier recovers each attribute from audio alone, using person-grouped folds. The line marks chance (0.5).</p>
-      <div id="probeAudio"></div>
+      <p class="sub">A model can learn the recording setup instead of the heart. Blue bars show how well a classifier recovers each attribute from audio alone, using person-grouped folds. The line marks chance (0.5).</p>
+      <div class="panel" id="probeAudio"></div>
     </div>
     <div>
       <h2>Does the metadata alone predict the label?</h2>
       <p class="sub">Age group, sex, pregnancy, height, weight and campaign, without any audio, scored the same way. If these scored high, the dataset would hand out shortcuts.</p>
-      <div id="probeMeta"></div>
-      <p class="small" id="probeNote"></p>
+      <div class="panel"><div id="probeMeta"></div><p class="small" id="probeNote" style="margin:14px 0 0"></p></div>
     </div>
   </div>
 </section>
 
-<section class="band" id="check">
-  <div class="two">
+<section class="band alt" id="check">
+  <div class="wrap two">
     <div>
       <h2>Check a recording before it goes into a dataset</h2>
       <p class="sub">Drop a heart-sound WAV file or try the synthetic signal. Everything runs in your browser and nothing is uploaded. You get the waveform, a spectrogram and recording-quality checks. You do not get a murmur result.</p>
       <div class="drop" id="drop">
-        <button class="btn" type="button" id="synth">Use synthetic signal</button>
-        <button class="btn alt" type="button" id="pick">Choose a WAV file</button>
+        <div class="btns"><button class="btn" type="button" id="synth">Use synthetic signal</button>
+        <button class="btn alt" type="button" id="pick">Choose a WAV file</button></div>
         <input type="file" id="file" accept="audio/*" hidden>
         <p class="small" style="margin:12px 0 0">The synthetic signal is generated in this page. It is not patient data.</p>
       </div>
       <ul class="checks" id="checks" aria-live="polite"></ul>
     </div>
-    <div class="panel"><canvas id="wave" height="150" aria-label="Waveform"></canvas><div style="height:12px"></div><canvas id="spec" height="240" aria-label="Spectrogram up to 1 kilohertz"></canvas><p class="small" id="specNote" style="margin:10px 0 0">Waveform on top, spectrogram below (0 to 1,000 Hz).</p></div>
+    <div class="panel"><canvas class="sig" id="wave" height="150" aria-label="Waveform"></canvas><div style="height:12px"></div><canvas class="sig" id="spec" height="240" aria-label="Spectrogram up to 1 kilohertz"></canvas><p class="small" id="specNote" style="margin:10px 0 0">Waveform on top, spectrogram below (0 to 1,000 Hz).</p></div>
   </div>
 </section>
 
 <section class="band" id="limits">
-  <h2>What these numbers cannot tell you</h2>
-  <div class="cols" style="margin-top:26px">
-    <div><h3>Not a diagnosis</h3><p>A murmur label is not a heart disease. One cardiac physiologist annotated every murmur, and the public set is mostly children, so nothing here transfers to adults without a new test.</p></div>
-    <div><h3>Small effects, honestly stated</h3><p>The inflation is real for per-recording scores and smaller per person. With 816 people the cost difference is not distinguishable from zero. We report the interval instead of a headline.</p></div>
-    <div><h3>Who could be hurt</h3><p>A reassuring audit could make a weak model look validated, and tiny subgroups such as the 70 pregnant participants cannot support fairness claims. Treat a pass here as one check, never as clearance.</p></div>
+  <div class="wrap">
+    <h2>What these numbers cannot tell you</h2>
+    <div class="cols">
+      <div class="panel"><h3>Not a diagnosis</h3><p>A murmur label is not a heart disease. One cardiac physiologist annotated every murmur, and the public set is mostly children, so nothing here transfers to adults without a new test.</p></div>
+      <div class="panel"><h3>Small effects, honestly stated</h3><p>The inflation is real for per-recording scores and smaller per person. With 816 people the cost difference is not distinguishable from zero. We report the interval instead of a headline.</p></div>
+      <div class="panel"><h3>Who could be hurt</h3><p>A reassuring audit could make a weak model look validated, and tiny subgroups such as the 70 pregnant participants cannot support fairness claims. Treat a pass here as one check, never as clearance.</p></div>
+    </div>
   </div>
 </section>
 </main>
 
-<footer>
+<footer><div class="wrap">
 <p>Data: Oliveira J. et al., The CirCor DigiScope Phonocardiogram Dataset v1.0.3, PhysioNet (2022), Open Data Commons Attribution License 1.0. Raw audio is not redistributed here.</p>
 <p>Cost model: Reyna M. et al., George B. Moody PhysioNet Challenge 2022, PLOS Digital Health (2023). Evaluation: 20 seeds, 80/20 splits, test persons resampled for intervals where stated.</p>
-<p>Built for the AI for Medicine student hackathon with Claude (Anthropic) as the coding assistant. Source code and run instructions are in the repository.</p>
-</footer>
-</div>
+<p>Built for the AI for Medicine student hackathon with Claude (Anthropic) as the coding assistant. 3D view: three.js (MIT). Source code and run instructions: <a href="https://github.com/jinnat55/stethaudit">github.com/jinnat55/stethaudit</a>.</p>
+</div></footer>
 
 <script id="data" type="application/json">{"dataset":{"patient_ids":942,"persons":872,"linked_persons":70,"murmur":{"Absent":695,"Present":179,"Unknown":68},"outcome":{"Normal":486,"Abnormal":456},"campaign":{"CC2015":557,"CC2014":385},"pregnant":70,"age_missing":74},"summary":{"Extra trees (deep)":{"A_recording":{"auroc_recording":0.778288948860261,"auroc_person":0.7891505903013034,"cost":16565.155812709596,"missed_abnormal_per_1000":297.0367789785552,"flagged_normal_per_1000":85.82744165320759,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7095016382789576,"auroc_person":0.7432567827788455,"cost":16238.238751410387,"missed_abnormal_per_1000":290.4631891163602,"flagged_normal_per_1000":85.8090269020991,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7173086838530297,"auroc_person":0.7575558592748883,"cost":15973.439024390242,"missed_abnormal_per_1000":285.3658536585366,"flagged_normal_per_1000":86.58536585365854,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.060980265007231325,"ci95":[0.04340152746914523,0.07612346737830376],"seeds_positive":19,"n_seeds":20},"gap_auroc_person":{"mean":0.031594731026415156,"ci95":[0.01046832433807846,0.05229093689606995],"seeds_positive":15,"n_seeds":20},"gap_cost":{"mean":591.7167883193493,"ci95":[-107.92707536475328,1235.8511667657558],"seeds_positive":13,"n_seeds":20}},"Logistic regression":{"A_recording":{"auroc_recording":0.765419148972283,"auroc_person":0.7714218021055392,"cost":16804.872278869447,"missed_abnormal_per_1000":303.0296906325516,"flagged_normal_per_1000":91.82035330720392,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7218780981732139,"auroc_person":0.7388370496287888,"cost":16423.95863076995,"missed_abnormal_per_1000":295.1061861003493,"flagged_normal_per_1000":90.45202388608814,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7346384579972902,"auroc_person":0.7598701944769874,"cost":16010.024390243902,"missed_abnormal_per_1000":286.2804878048781,"flagged_normal_per_1000":87.5,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.03078069097499291,"ci95":[0.013134568230540322,0.04982910888118994],"seeds_positive":14,"n_seeds":20},"gap_auroc_person":{"mean":0.011551607628551957,"ci95":[-0.009214408875423939,0.03387507550223195],"seeds_positive":12,"n_seeds":20},"gap_cost":{"mean":794.8478886255436,"ci95":[-39.47552171199069,1580.2070202868538],"seeds_positive":15,"n_seeds":20}},"Neural net (MLP, log-mel)":{"A_recording":{"auroc_recording":0.756084831203218,"auroc_person":0.7679988665760209,"cost":16690.02968481921,"missed_abnormal_per_1000":300.15862578129565,"flagged_normal_per_1000":88.94928845594794,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7051822064167508,"auroc_person":0.7421613496548394,"cost":16539.713305947353,"missed_abnormal_per_1000":298.0000529797843,"flagged_normal_per_1000":93.34589076552325,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7195122809709652,"auroc_person":0.7628524841193316,"cost":16107.58536585366,"missed_abnormal_per_1000":288.7195121951219,"flagged_normal_per_1000":89.93902439024389,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.03657255023225285,"ci95":[0.012616037499109951,0.06004555983696844],"seeds_positive":16,"n_seeds":20},"gap_auroc_person":{"mean":0.005146382456689152,"ci95":[-0.023867177872187468,0.03589181756737699],"seeds_positive":11,"n_seeds":20},"gap_cost":{"mean":582.4443189655491,"ci95":[-183.82337349955802,1321.630779644051],"seeds_positive":13,"n_seeds":20}},"Random forest":{"A_recording":{"auroc_recording":0.7631545224638049,"auroc_person":0.7724406835703101,"cost":16709.277518348266,"missed_abnormal_per_1000":300.63982161952214,"flagged_normal_per_1000":89.43048429417449,"patient_overlap":441.95,"person_overlap":428.0},"B_patient_id":{"auroc_recording":0.7093207414807858,"auroc_person":0.7400206277346415,"cost":16354.601600793554,"missed_abnormal_per_1000":293.3722603509393,"flagged_normal_per_1000":88.7180981366783,"patient_overlap":0.0,"person_overlap":16.4},"C_person":{"auroc_recording":0.7171787536818459,"auroc_person":0.752853464617034,"cost":16034.414634146344,"missed_abnormal_per_1000":286.890243902439,"flagged_normal_per_1000":88.10975609756098,"patient_overlap":0.0,"person_overlap":0.0},"gap_auroc_recording":{"mean":0.04597576878195904,"ci95":[0.025874850525830512,0.0653722014399129],"seeds_positive":18,"n_seeds":20},"gap_auroc_person":{"mean":0.019587218953276076,"ci95":[-0.00330177565634418,0.042858866562241325],"seeds_positive":11,"n_seeds":20},"gap_cost":{"mean":674.862884201929,"ci95":[-20.57614927501117,1395.2946882654064],"seeds_positive":11,"n_seeds":20}}},"seeds":{"Extra trees (deep)":{"A_recording":{"auroc_recording":[0.7666,0.7713,0.7648,0.7983,0.7805,0.7427,0.74,0.7944,0.7592,0.8001,0.7899,0.7523,0.7736,0.7602,0.7861,0.8215,0.7902,0.7957,0.7927,0.7858],"auroc_person":[0.7821,0.7763,0.8034,0.8169,0.7799,0.7513,0.7679,0.8153,0.7707,0.8127,0.7911,0.7625,0.7851,0.7538,0.783,0.8387,0.8041,0.7984,0.7996,0.7901],"cost":[16972.1255,15700.0052,16424.211,16156.1484,15393.8048,15591.0892,16914.1332,17050.0664,16985.4144,16545.6371,16921.7158,15933.8319,16611.1786,17303.8453,17366.4545,17375.3478,15930.3026,16266.038,17116.4545,16745.3119]},"B_patient_id":{"auroc_recording":[0.7073,0.7209,0.7422,0.7599,0.6809,0.6845,0.7084,0.7601,0.6449,0.7052,0.7988,0.7379,0.7264,0.6718,0.6582,0.7072,0.7322,0.6477,0.6351,0.7604],"auroc_person":[0.7612,0.76,0.7782,0.8095,0.7179,0.7027,0.735,0.7784,0.674,0.7467,0.8436,0.7628,0.7692,0.7005,0.6698,0.7437,0.789,0.6666,0.658,0.7984],"cost":[17642.907,16738.0288,18394.352,13192.0399,15217.561,15850.9994,16082.2133,17322.8241,13443.4256,16233.7907,17423.245,15966.6064,13885.6815,15531.4923,17772.8716,17772.8716,15933.7912,16059.3721,17485.5153,16815.186]},"C_person":{"auroc_recording":[0.7503,0.7188,0.6826,0.7295,0.7388,0.7014,0.632,0.6971,0.715,0.723,0.6957,0.7936,0.696,0.7246,0.783,0.7617,0.6684,0.6873,0.7359,0.7113],"auroc_person":[0.8133,0.7473,0.7509,0.7352,0.7446,0.7534,0.6778,0.7001,0.7931,0.7789,0.7192,0.8524,0.7772,0.7497,0.8012,0.8151,0.7038,0.7265,0.7734,0.7382],"cost":[16534.4146,14888.0732,18851.4878,18119.7805,12266.122,16900.2683,18119.7805,15192.9512,17814.9024,14339.2927,16351.4878,15985.6341,15497.8293,14888.0732,16900.2683,14339.2927,14156.3659,16168.561,17327.0976,14827.0976]}},"Logistic regression":{"A_recording":{"auroc_recording":[0.7672,0.7217,0.7722,0.767,0.7644,0.7346,0.7344,0.7668,0.758,0.7921,0.7919,0.7508,0.7425,0.7688,0.7841,0.7881,0.7748,0.766,0.7716,0.7912],"auroc_person":[0.7731,0.7178,0.7894,0.7882,0.7621,0.7505,0.7582,0.7649,0.7718,0.7908,0.7917,0.7529,0.7607,0.7612,0.7755,0.7918,0.8016,0.7635,0.7741,0.7885],"cost":[16314.8485,15964.9058,16607.6972,16782.5467,15393.8048,15772.0847,17179.0339,17143.7433,17345.7748,17432.5551,16829.7618,16287.8142,16968.3214,17675.9383,17821.0,17984.0435,16370.8313,16544.4602,17116.4545,16561.8257]},"B_patient_id":{"auroc_recording":[0.7172,0.7331,0.7069,0.7671,0.7207,0.7219,0.7353,0.7577,0.6939,0.7439,0.7712,0.7226,0.7116,0.674,0.6962,0.7083,0.7573,0.6777,0.6665,0.7544],"auroc_person":[0.7516,0.7697,0.7031,0.8136,0.7587,0.7266,0.733,0.7498,0.7127,0.7617,0.7834,0.7087,0.7219,0.6809,0.6908,0.7364,0.7928,0.7009,0.6925,0.7879],"cost":[17874.1208,16504.1107,18394.352,13885.6815,15451.4791,16082.2133,15619.7856,17322.8241,13443.4256,16466.3488,18129.1274,15966.6064,14348.1093,15991.2624,18232.6418,17313.1015,16163.6762,16524.4884,17485.5153,17280.3023]},"C_person":{"auroc_recording":[0.7483,0.7305,0.6736,0.7299,0.7682,0.6951,0.5958,0.7818,0.7497,0.7199,0.7063,0.7665,0.7092,0.7302,0.8278,0.7456,0.7293,0.7283,0.7919,0.7649],"auroc_person":[0.7668,0.7642,0.7482,0.7411,0.7754,0.6799,0.6008,0.8029,0.8237,0.7681,0.7263,0.7784,0.7293,0.7524,0.8117,0.7759,0.7735,0.7553,0.83,0.7936],"cost":[15802.7073,14644.1707,20071.0,18363.6829,12510.0244,17388.0732,18851.4878,14461.2439,17327.0976,13851.4878,16107.5854,15741.7317,16229.5366,15619.7805,17631.9756,13607.5854,13912.4634,16656.3659,17083.1951,14339.2927]}},"Neural net (MLP, log-mel)":{"A_recording":{"auroc_recording":[0.7159,0.7244,0.7791,0.754,0.6887,0.7362,0.7496,0.7646,0.7389,0.7716,0.7776,0.716,0.7438,0.7589,0.7919,0.7653,0.7809,0.7496,0.8266,0.788],"auroc_person":[0.7466,0.7303,0.812,0.7651,0.7048,0.7649,0.7891,0.7736,0.7485,0.7737,0.7854,0.7151,0.7532,0.7537,0.7835,0.7696,0.8137,0.7535,0.8233,0.8003],"cost":[16127.0551,15964.9058,16791.1835,17229.9739,15304.7179,15500.5914,16825.833,17050.0664,17435.8649,16900.4043,16737.8077,16287.8142,16879.0357,17768.9616,17821.0,17288.3913,15754.0912,16637.2677,17025.5455,16470.0826]},"B_patient_id":{"auroc_recording":[0.7281,0.6954,0.7119,0.7488,0.6777,0.6776,0.682,0.7423,0.6498,0.6824,0.8049,0.7279,0.7305,0.6673,0.6961,0.7056,0.7127,0.6683,0.6508,0.7438],"auroc_person":[0.7919,0.7337,0.7033,0.819,0.7343,0.7082,0.7099,0.7473,0.6678,0.7379,0.8599,0.7418,0.7749,0.6803,0.713,0.7487,0.7926,0.6888,0.7026,0.7875],"cost":[17411.6931,16971.9469,18394.352,13654.4677,16153.2335,16082.2133,15619.7856,17322.8241,13916.7984,17164.0233,17423.245,15504.1786,14348.1093,16221.1475,18922.2969,17772.8716,16853.3314,16059.3721,17485.5153,17512.8605]},"C_person":{"auroc_recording":[0.7503,0.7437,0.6956,0.7436,0.7587,0.6756,0.5962,0.7379,0.7331,0.6838,0.6622,0.7689,0.7135,0.7371,0.7625,0.7388,0.694,0.7154,0.7173,0.7618],"auroc_person":[0.8498,0.7862,0.7335,0.7555,0.7929,0.6743,0.6384,0.761,0.8286,0.7944,0.7126,0.802,0.7789,0.7497,0.7794,0.7524,0.7354,0.7745,0.7571,0.8004],"cost":[17266.122,14644.1707,19583.1951,17144.1707,12266.122,17631.9756,19095.3902,15680.7561,17327.0976,14583.1951,16107.5854,15497.8293,15010.0244,14888.0732,17875.878,14339.2927,13912.4634,16656.3659,17814.9024,14827.0976]}},"Random forest":{"A_recording":{"auroc_recording":[0.7506,0.7676,0.7264,0.7633,0.7607,0.7312,0.7337,0.79,0.743,0.8026,0.7915,0.7269,0.7631,0.7346,0.767,0.7995,0.7709,0.7688,0.7922,0.7794],"auroc_person":[0.7543,0.7701,0.7697,0.7799,0.7568,0.7447,0.7534,0.8139,0.7588,0.7974,0.7952,0.744,0.7718,0.7348,0.7652,0.8098,0.7885,0.7756,0.7977,0.767],"cost":[16690.4354,15523.4047,17158.156,16335.1194,15482.8916,15772.0847,17708.8352,17050.0664,16985.4144,16545.6371,16737.8077,15933.8319,16700.4643,17675.9383,17275.5455,17810.1304,15754.0912,16451.6528,17298.2727,17295.7706]},"B_patient_id":{"auroc_recording":[0.7041,0.6976,0.7465,0.7805,0.6812,0.689,0.7217,0.7752,0.6298,0.7212,0.7847,0.7447,0.7178,0.6648,0.6645,0.7028,0.7299,0.6385,0.6246,0.7672],"auroc_person":[0.7574,0.7356,0.7825,0.8284,0.7141,0.7135,0.7466,0.8015,0.6438,0.7479,0.8373,0.7708,0.7409,0.6872,0.6686,0.7387,0.7817,0.6505,0.6454,0.8085],"cost":[17411.6931,16738.0288,18394.352,13192.0399,15685.3972,15619.7856,15388.5717,17088.906,13916.7984,16466.3488,17658.5391,16197.8203,14348.1093,16680.9176,18002.7567,18002.7567,15933.7912,16524.4884,17025.7452,16815.186]},"C_person":{"auroc_recording":[0.7505,0.7218,0.6733,0.7307,0.7456,0.7083,0.6422,0.7121,0.7203,0.7235,0.7044,0.7822,0.7171,0.7276,0.7902,0.7614,0.6518,0.6707,0.6889,0.7212],"auroc_person":[0.8176,0.7476,0.7432,0.726,0.7723,0.7545,0.6925,0.7053,0.7864,0.7658,0.7154,0.8448,0.7778,0.7366,0.8004,0.8153,0.6921,0.7012,0.7243,0.7378],"cost":[16778.3171,14888.0732,19095.3902,18119.7805,12510.0244,16900.2683,18363.6829,15192.9512,17571.0,13851.4878,16839.2927,15497.8293,15741.7317,15131.9756,17631.9756,13607.5854,13912.4634,16168.561,17814.9024,15071.0]}}},"probes":{"audio_to_attribute":{"age_group":{"auroc":0.7677889987721008,"classes":{"Child":2386,"Infant":269,"Adolescent":259,"Neonate":10},"majority_share":0.8160054719562243},"sex":{"auroc":0.6206626725272264,"classes":{"Female":1610,"Male":1553},"majority_share":0.5090104331331015},"pregnancy":{"auroc":0.8979479309299099,"classes":{"no":2941,"yes":222},"majority_share":0.9298134682263673},"recording_site":{"auroc":0.7293697155093761,"classes":{"MV":861,"AV":800,"PV":766,"TV":732,"Phc":4},"majority_share":0.27220992728422383},"campaign":{"auroc":0.952046409486492,"classes":{"CC2015":1922,"CC2014":1241},"majority_share":0.607650964274423}},"metadata_vs_audio":{"murmur":{"metadata_only":{"auroc_recording":0.5471566806259403,"auroc_person":0.5518015851640953,"person_auroc_ci95":[0.5028953344150704,0.6039118863416304]},"audio_only":{"auroc_recording":0.7133803304600042,"auroc_person":0.745652341195029,"person_auroc_ci95":[0.7003574981836306,0.7912625638187308]},"audio_plus_metadata":{"auroc_recording":0.7049416236210464,"auroc_person":0.733128775345312,"person_auroc_ci95":[0.686264745565841,0.7817834462165753]}},"outcome":{"metadata_only":{"auroc_recording":0.5472446081633175,"auroc_person":0.5616790390352201,"person_auroc_ci95":[0.5232945056593279,0.5989245904248108]},"audio_only":{"auroc_recording":0.6233702821429029,"auroc_person":0.6516635139646155,"person_auroc_ci95":[0.6135191911079557,0.6855273263555023]},"audio_plus_metadata":{"auroc_recording":0.6372525006083426,"auroc_person":0.6639537533050384,"person_auroc_ci95":[0.6265741846705766,0.697559070670066]}}}},"reference":{"n_persons":816,"abnormal_prevalence":0.4497549019607843,"cost_flag_none":22522.745098039217,"cost_flag_all":14507.549019607843,"cost_random_25pct":18053.352941176472,"murmur_rate_by_campaign":{"CC2014":0.167,"CC2015":0.215},"abnormal_rate_by_campaign":{"CC2014":0.467,"CC2015":0.436}},"meta":{"seeds":20,"test_size":0.2,"capacity":0.25}}</script>
+<script id="scenedata" type="application/json">{"seed":0,"cols":["patient_id","person","A_test","B_test","C_test"],"rows":[[13918,2,0,0,1],[13918,2,1,0,1],[13918,2,0,0,1],[13918,2,0,0,1],[14241,3,0,0,0],[14241,3,0,0,0],[14241,3,1,0,0],[14241,3,0,0,0],[14998,4,1,0,0],[14998,4,0,0,0],[14998,4,0,0,0],[14998,4,1,0,0],[23625,5,0,1,1],[23625,5,0,1,1],[23625,5,0,1,1],[23625,5,1,1,1],[24160,6,0,0,0],[24160,6,0,0,0],[24160,6,0,0,0],[24160,6,0,0,0],[2530,0,0,0,0],[2530,0,0,0,0],[2530,0,0,0,0],[2530,0,0,0,0],[29045,7,0,0,0],[29045,7,0,0,0],[29045,7,0,0,0],[29045,7,1,0,0],[31737,8,0,1,1],[31737,8,0,1,1],[31737,8,0,1,1],[31737,8,0,1,1],[33151,9,0,0,0],[33151,9,0,0,0],[33151,9,0,0,0],[33151,9,0,0,0],[36327,10,0,0,1],[36327,10,0,0,1],[36327,10,0,0,1],[36327,10,0,0,1],[38337,11,0,0,0],[38337,11,0,0,0],[39043,12,0,0,0],[39043,12,0,0,0],[39043,12,1,0,0],[39043,12,1,0,0],[39403,13,1,0,0],[39403,13,0,0,0],[39403,13,0,0,0],[39403,13,0,0,0],[40058,14,0,1,1],[40058,14,0,1,1],[40058,14,1,1,1],[40058,14,0,1,1],[40798,15,0,0,0],[40798,15,0,0,0],[40798,15,0,0,0],[40798,15,0,0,0],[40840,16,0,0,0],[40840,16,0,0,0],[40840,16,0,0,0],[40840,16,0,0,0],[43852,17,0,0,0],[43852,17,0,0,0],[43852,17,0,0,0],[43852,17,0,0,0],[44514,18,0,0,1],[44514,18,0,0,1],[44514,18,0,0,1],[44514,18,1,0,1],[45843,19,0,0,0],[45843,19,0,0,0],[45843,19,0,0,0],[45843,19,0,0,0],[46065,20,0,0,0],[46065,20,0,0,0],[46065,20,1,0,0],[46065,20,0,0,0],[46532,21,0,0,0],[46579,22,0,0,0],[46579,22,0,0,0],[46579,22,0,0,0],[46579,22,0,0,0],[46778,23,0,0,0],[47002,24,0,0,0],[47002,24,0,0,0],[49561,25,0,0,0],[49561,25,0,0,0],[49561,25,0,0,0],[49561,25,0,0,0],[49562,26,0,0,0],[49562,26,0,0,0],[49562,26,0,0,0],[49562,26,0,0,0],[49568,27,0,1,1],[49568,27,0,1,1],[49568,27,0,1,1],[49568,27,0,1,1],[49572,28,1,0,0],[49572,28,0,0,0],[49572,28,0,0,0],[49574,29,1,0,0],[49574,29,0,0,0],[49574,29,0,0,0],[49574,29,0,0,0],[49577,30,0,1,0],[49577,30,0,1,0],[49577,30,0,1,0],[49577,30,0,1,0],[49585,31,0,1,1],[49585,31,0,1,1],[49585,31,0,1,1],[49585,31,0,1,1],[49595,32,0,0,0],[49595,32,0,0,0],[49598,33,1,0,0],[49598,33,0,0,0],[49610,34,0,1,0],[49610,34,0,1,0],[49610,34,1,1,0],[49610,34,0,1,0],[49622,11,0,0,0],[49622,11,0,0,0],[49627,35,0,0,0],[49627,35,0,0,0],[49627,35,0,0,0],[49627,35,0,0,0],[49628,36,0,0,0],[49628,36,0,0,0],[49628,36,0,0,0],[49628,36,0,0,0],[49630,10,0,0,1],[49630,10,0,0,1],[49630,10,0,0,1],[49630,10,1,0,1],[49631,37,0,0,1],[49631,37,1,0,1],[49641,39,0,1,1],[49641,39,0,1,1],[49641,39,0,1,1],[49641,39,0,1,1],[49653,40,0,0,1],[49653,40,0,0,1],[49653,40,0,0,1],[49653,40,0,0,1],[49659,41,0,0,0],[49659,41,0,0,0],[49659,41,0,0,0],[49659,41,1,0,0],[49661,42,0,0,0],[49661,42,1,0,0],[49678,43,0,0,0],[49678,43,0,0,0],[49678,43,0,0,0],[49678,43,0,0,0],[49683,44,1,0,0],[49683,44,0,0,0],[49683,44,1,0,0],[49683,44,1,0,0],[49687,45,0,0,0],[49687,45,0,0,0],[49687,45,0,0,0],[49687,45,0,0,0],[49691,46,1,0,0],[49691,46,0,0,0],[49691,46,0,0,0],[49691,46,0,0,0],[49704,47,1,0,0],[49704,47,0,0,0],[49712,48,0,0,0],[49712,48,0,0,0],[49712,48,0,0,0],[49712,48,0,0,0],[49719,49,0,0,1],[49719,49,1,0,1],[49719,49,0,0,1],[49719,49,1,0,1],[49729,50,0,0,1],[49729,50,0,0,1],[49729,50,0,0,1],[49729,50,0,0,1],[49735,51,0,0,0],[49735,51,0,0,0],[49735,51,0,0,0],[49745,52,1,0,0],[49745,52,0,0,0],[49745,52,0,0,0],[49745,52,0,0,0],[49748,53,0,0,0],[49748,53,0,0,0],[49748,53,1,0,0],[49748,53,1,0,0],[49748,53,0,0,0],[49748,53,1,0,0],[49751,54,1,1,0],[49751,54,0,1,0],[49751,54,1,1,0],[49751,54,0,1,0],[49754,23,1,0,0],[49754,23,0,0,0],[49754,23,0,0,0],[49754,23,0,0,0],[49776,55,0,0,1],[49776,55,0,0,1],[49808,56,0,0,0],[49808,56,0,0,0],[49808,56,0,0,0],[49821,19,0,0,0],[49821,19,0,0,0],[49821,19,0,0,0],[49821,19,0,0,0],[49823,57,0,1,0],[49823,57,0,1,0],[49823,57,0,1,0],[49824,58,0,0,0],[49824,58,0,0,0],[49824,58,0,0,0],[49829,59,0,1,0],[49829,59,0,1,0],[49829,59,0,1,0],[49829,59,0,1,0],[49832,60,0,0,0],[49832,60,1,0,0],[49838,61,0,0,0],[49839,62,0,0,0],[49839,62,0,0,0],[49839,62,0,0,0],[49839,62,1,0,0],[49842,63,0,0,0],[49842,63,0,0,0],[49842,63,0,0,0],[49842,63,1,0,0],[49850,64,0,0,0],[49850,64,0,0,0],[49853,65,0,0,0],[49853,65,1,0,0],[49853,65,0,0,0],[49853,65,0,0,0],[49854,66,0,0,0],[49854,66,0,0,0],[49854,66,0,0,0],[49854,66,0,0,0],[49873,67,0,0,0],[49873,67,0,0,0],[49876,68,0,0,1],[49876,68,1,0,1],[49876,68,0,0,1],[49876,68,0,0,1],[49896,69,0,0,0],[49896,69,0,0,0],[49896,69,1,0,0],[49896,69,0,0,0],[49897,70,1,0,0],[49897,70,0,0,0],[49897,70,0,0,0],[49897,70,0,0,0],[49900,71,1,0,1],[49900,71,0,0,1],[49930,72,1,1,0],[49930,72,0,1,0],[49930,72,0,1,0],[49930,72,0,1,0],[49931,73,0,0,0],[49931,73,0,0,0],[49931,73,0,0,0],[49946,74,0,1,0],[49946,74,0,1,0],[49946,74,0,1,0],[49952,75,1,0,1],[49952,75,0,0,1],[49952,75,0,0,1],[49952,75,1,0,1],[49952,75,1,0,1],[49959,76,0,1,0],[49959,76,1,1,0],[49960,77,0,0,1],[49960,77,1,0,1],[49960,77,0,0,1],[49960,77,0,0,1],[49963,78,0,0,0],[49963,78,0,0,0],[49963,78,1,0,0],[49963,78,0,0,0],[49966,79,1,0,1],[49968,80,0,0,0],[49968,80,1,0,0],[49968,80,0,0,0],[49969,81,0,0,0],[49970,82,0,1,0],[49970,82,1,1,0],[49974,83,0,0,0],[49974,83,0,0,0],[49974,83,0,0,0],[49974,83,0,0,0],[49978,84,0,0,0],[49979,85,0,0,1],[49980,86,0,0,0],[49980,86,0,0,0],[49980,86,0,0,0],[49980,86,0,0,0],[49983,87,0,0,0],[49983,87,0,0,0],[49983,87,0,0,0],[49983,87,0,0,0],[49986,88,0,0,0],[49986,88,0,0,0],[49987,89,1,0,0],[49987,89,0,0,0],[49988,90,1,0,0],[49988,90,0,0,0],[49988,90,1,0,0],[49988,90,0,0,0],[49989,91,1,0,0],[49989,91,0,0,0],[49990,92,0,0,0],[49990,92,0,0,0],[49990,92,0,0,0],[49990,92,0,0,0],[49993,93,1,0,0],[49993,93,0,0,0],[49993,93,1,0,0],[49993,93,0,0,0],[49994,94,0,1,0],[49994,94,0,1,0],[49994,94,0,1,0],[49994,94,1,1,0],[49995,95,0,0,0],[49995,95,0,0,0],[49995,95,1,0,0],[49995,95,0,0,0],[49998,96,0,0,0],[49998,96,1,0,0],[49998,96,0,0,0],[49999,97,0,0,0],[49999,97,0,0,0],[49999,97,0,0,0],[49999,97,1,0,0],[50001,98,0,1,0],[50001,98,0,1,0],[50001,98,0,1,0],[50001,98,0,1,0],[50004,99,1,0,0],[50004,99,0,0,0],[50004,99,0,0,0],[50005,100,0,1,0],[50006,101,0,0,1],[50006,101,0,0,1],[50007,102,0,0,0],[50007,102,0,0,0],[50007,102,0,0,0],[50007,102,0,0,0],[50008,103,0,0,1],[50008,103,1,0,1],[50008,103,0,0,1],[50008,103,0,0,1],[50009,104,0,0,0],[50012,105,0,0,0],[50014,106,0,0,0],[50014,106,0,0,0],[50014,106,0,0,0],[50014,106,0,0,0],[50015,107,1,0,0],[50015,107,0,0,0],[50015,107,1,0,0],[50015,107,0,0,0],[50017,108,0,0,0],[50017,108,0,0,0],[50017,108,0,0,0],[50017,108,0,0,0],[50018,109,0,0,0],[50018,109,0,0,0],[50023,110,1,1,0],[50023,110,1,1,0],[50023,110,0,1,0],[50023,110,0,1,0],[50026,111,0,0,0],[50026,111,0,0,0],[50027,112,0,0,0],[50027,112,0,0,0],[50029,113,0,0,1],[50029,113,0,0,1],[50029,113,0,0,1],[50029,113,0,0,1],[50032,115,0,0,0],[50032,115,0,0,0],[50032,115,0,0,0],[50034,116,0,0,1],[50034,116,0,0,1],[50037,117,1,0,0],[50037,117,1,0,0],[50043,118,1,0,0],[50043,118,0,0,0],[50043,118,1,0,0],[50047,119,0,0,0],[50047,119,0,0,0],[50047,119,1,0,0],[50048,120,1,0,0],[50048,120,1,0,0],[50048,120,0,0,0],[50049,121,0,0,0],[50049,121,0,0,0],[50049,121,0,0,0],[50049,121,0,0,0],[50053,122,0,0,1],[50053,122,0,0,1],[50053,122,0,0,1],[50054,123,0,0,0],[50054,123,0,0,0],[50054,123,0,0,0],[50054,123,0,0,0],[50056,124,1,0,0],[50056,124,0,0,0],[50056,124,1,0,0],[50056,124,0,0,0],[50057,125,1,0,0],[50057,125,1,0,0],[50057,125,0,0,0],[50061,126,0,0,0],[50061,126,0,0,0],[50061,126,0,0,0],[50061,126,1,0,0],[50066,127,0,0,0],[50066,127,0,0,0],[50067,128,0,0,0],[50067,128,0,0,0],[50067,128,0,0,0],[50070,129,0,0,0],[50070,129,0,0,0],[50070,129,0,0,0],[50070,129,0,0,0],[50072,130,1,0,0],[50072,130,0,0,0],[50072,130,0,0,0],[50074,131,0,0,0],[50074,131,0,0,0],[50074,131,0,0,0],[50074,131,0,0,0],[50075,132,0,0,0],[50075,132,0,0,0],[50076,133,0,0,0],[50076,133,0,0,0],[50076,133,0,0,0],[50076,133,0,0,0],[50077,134,0,0,0],[50078,135,0,0,0],[50078,135,0,0,0],[50078,135,1,0,0],[50078,135,1,0,0],[50079,136,0,0,0],[50079,136,0,0,0],[50079,136,1,0,0],[50080,137,0,0,0],[50080,137,1,0,0],[50080,137,0,0,0],[50080,137,0,0,0],[50085,138,0,1,0],[50085,138,0,1,0],[50085,138,0,1,0],[50085,138,0,1,0],[50086,139,0,1,0],[50086,139,0,1,0],[50086,139,0,1,0],[50089,140,0,1,0],[50089,140,0,1,0],[50089,140,0,1,0],[50092,141,0,0,1],[50092,141,1,0,1],[50092,141,0,0,1],[50092,141,0,0,1],[50094,142,0,1,1],[50094,142,0,1,1],[50094,142,1,1,1],[50096,143,0,1,0],[50096,143,0,1,0],[50096,143,0,1,0],[50096,143,0,1,0],[50099,144,1,0,0],[50099,144,0,0,0],[50099,144,0,0,0],[50100,145,0,0,1],[50100,145,0,0,1],[50103,146,1,0,0],[50103,146,0,0,0],[50103,146,0,0,0],[50103,146,0,0,0],[50104,147,0,0,0],[50104,147,0,0,0],[50104,147,0,0,0],[50104,147,0,0,0],[50105,148,0,1,0],[50105,148,0,1,0],[50105,148,1,1,0],[50109,149,0,0,0],[50109,149,0,0,0],[50109,149,1,0,0],[50109,149,1,0,0],[50111,150,0,0,1],[50111,150,0,0,1],[50111,150,0,0,1],[50111,150,1,0,1],[50113,151,0,0,0],[50113,151,1,0,0],[50113,151,0,0,0],[50113,151,0,0,0],[50115,152,0,0,0],[50115,152,0,0,0],[50115,152,0,0,0],[50115,152,0,0,0],[50115,152,1,0,0],[50115,152,0,0,0],[50117,153,0,0,0],[50117,153,0,0,0],[50117,153,0,0,0],[50118,154,1,0,0],[50118,154,0,0,0],[50118,154,0,0,0],[50119,155,0,0,0],[50121,156,0,1,1],[50121,156,0,1,1],[50122,157,0,0,0],[50122,157,0,0,0],[50122,157,0,0,0],[50125,158,0,0,0],[50125,158,1,0,0],[50125,158,0,0,0],[50126,159,0,0,0],[50126,159,0,0,0],[50126,159,0,0,0],[50126,159,0,0,0],[50127,160,1,1,0],[50127,160,0,1,0],[50127,160,0,1,0],[50127,160,0,1,0],[50128,161,0,0,0],[50128,161,0,0,0],[50128,161,0,0,0],[50128,161,0,0,0],[50129,162,0,0,1],[50129,162,0,0,1],[50129,162,1,0,1],[50129,162,0,0,1],[50133,163,0,0,0],[50136,164,0,0,0],[50136,164,0,0,0],[50137,165,0,0,0],[50137,165,1,0,0],[50137,165,0,0,0],[50138,166,1,0,0],[50138,166,0,0,0],[50141,167,0,0,0],[50142,168,0,0,0],[50142,168,1,0,0],[50143,169,0,0,0],[50143,169,0,0,0],[50145,170,1,0,0],[50146,171,0,0,0],[50149,172,0,0,0],[50149,172,0,0,0],[50150,173,0,1,0],[50150,173,1,1,0],[50150,173,0,1,0],[50150,173,0,1,0],[50151,174,0,0,0],[50153,176,0,0,0],[50153,176,0,0,0],[50155,177,0,0,0],[50155,177,0,0,0],[50155,177,0,0,0],[50159,178,0,0,0],[50159,178,1,0,0],[50159,178,0,0,0],[50160,179,0,0,0],[50160,179,0,0,0],[50160,179,0,0,0],[50161,180,0,1,0],[50161,180,0,1,0],[50161,180,1,1,0],[50164,181,0,0,0],[50164,181,1,0,0],[50164,181,0,0,0],[50165,182,0,0,0],[50165,182,0,0,0],[50165,182,1,0,0],[50166,183,0,0,0],[50168,184,0,0,0],[50168,184,0,0,0],[50168,184,0,0,0],[50174,185,1,0,0],[50174,185,1,0,0],[50174,185,1,0,0],[50174,185,0,0,0],[50204,186,0,0,0],[50204,186,1,0,0],[50204,186,0,0,0],[50206,187,0,0,0],[50206,187,0,0,0],[50206,187,1,0,0],[50207,188,0,0,0],[50207,188,0,0,0],[50209,189,0,0,0],[50209,189,0,0,0],[50209,189,0,0,0],[50209,189,0,0,0],[50210,190,0,0,0],[50210,190,0,0,0],[50210,190,0,0,0],[50210,190,0,0,0],[50210,190,1,0,0],[50213,191,0,0,0],[50213,191,0,0,0],[50213,191,0,0,0],[50213,191,0,0,0],[50214,192,1,1,0],[50214,192,0,1,0],[50216,193,0,0,1],[50216,193,0,0,1],[50216,193,0,0,1],[50216,193,1,0,1],[50216,193,0,0,1],[50218,194,0,0,0],[50218,194,0,0,0],[50218,194,0,0,0],[50218,194,0,0,0],[50219,195,1,1,0],[50219,195,0,1,0],[50219,195,0,1,0],[50220,196,1,0,0],[50220,196,0,0,0],[50221,197,0,0,0],[50221,197,0,0,0],[50222,198,0,0,0],[50222,198,0,0,0],[50225,199,0,1,0],[50225,199,0,1,0],[50225,199,0,1,0],[50225,199,0,1,0],[50228,200,1,0,1],[50228,200,1,0,1],[50229,201,0,1,0],[50229,201,0,1,0],[50229,201,0,1,0],[50229,201,1,1,0],[50230,202,0,0,1],[50230,202,0,0,1],[50230,202,0,0,1],[50230,202,0,0,1],[50231,203,0,1,0],[50231,203,0,1,0],[50231,203,0,1,0],[50231,203,0,1,0],[50233,204,0,0,1],[50233,204,1,0,1],[50233,204,1,0,1],[50233,204,1,0,1],[50238,205,1,0,0],[50238,205,1,0,0],[50238,205,0,0,0],[50238,205,0,0,0],[50239,206,0,0,0],[50239,206,0,0,0],[50239,206,0,0,0],[50239,206,0,0,0],[50241,207,0,0,0],[50244,208,0,0,0],[50244,208,0,0,0],[50244,208,0,0,0],[50244,208,0,0,0],[50247,209,0,0,0],[50247,209,0,0,0],[50247,209,0,0,0],[50249,210,0,0,1],[50249,210,0,0,1],[50249,210,0,0,1],[50250,211,0,0,0],[50250,211,0,0,0],[50250,211,0,0,0],[50250,211,1,0,0],[50250,211,0,0,0],[50251,212,1,0,0],[50251,212,0,0,0],[50254,213,0,1,0],[50254,213,0,1,0],[50254,213,0,1,0],[50254,213,1,1,0],[50255,214,0,1,0],[50255,214,0,1,0],[50256,215,0,0,0],[50256,215,0,0,0],[50256,215,0,0,0],[50256,215,0,0,0],[50258,216,0,0,0],[50258,216,0,0,0],[50258,216,0,0,0],[50260,217,0,0,0],[50260,217,0,0,0],[50260,217,1,0,0],[50260,217,0,0,0],[50261,218,0,0,0],[50261,218,1,0,0],[50261,218,1,0,0],[50261,218,0,0,0],[50263,219,0,0,0],[50263,219,0,0,0],[50263,219,0,0,0],[50263,219,0,0,0],[50263,219,0,0,0],[50264,220,0,0,0],[50264,220,0,0,0],[50271,221,0,1,0],[50271,221,0,1,0],[50271,221,0,1,0],[50271,221,0,1,0],[50272,222,0,0,1],[50272,222,0,0,1],[50272,222,0,0,1],[50272,222,1,0,1],[50273,223,0,0,0],[50273,223,0,0,0],[50273,223,0,0,0],[50273,223,0,0,0],[50275,224,0,0,0],[50275,224,0,0,0],[50275,224,0,0,0],[50275,224,0,0,0],[50276,225,0,0,0],[50276,225,0,0,0],[50276,225,0,0,0],[50276,225,1,0,0],[50277,226,0,0,0],[50277,226,0,0,0],[50277,226,0,0,0],[50277,226,0,0,0],[50278,227,0,0,0],[50278,227,0,0,0],[50278,227,0,0,0],[50278,227,0,0,0],[50280,228,0,0,0],[50280,228,0,0,0],[50280,228,0,0,0],[50281,229,0,1,0],[50281,229,0,1,0],[50281,229,1,1,0],[50284,230,0,1,1],[50284,230,0,1,1],[50284,230,0,1,1],[50284,230,0,1,1],[50285,231,0,0,1],[50289,232,0,0,0],[50289,232,0,0,0],[50289,232,1,0,0],[50289,232,0,0,0],[50291,233,0,0,0],[50291,233,1,0,0],[50291,233,0,0,0],[50295,234,0,0,0],[50295,234,0,0,0],[50295,234,0,0,0],[50295,234,1,0,0],[50296,235,1,0,1],[50296,235,0,0,1],[50296,235,0,0,1],[50296,235,0,0,1],[50297,236,1,0,1],[50297,236,0,0,1],[50297,236,0,0,1],[50297,236,0,0,1],[50298,237,0,0,0],[50298,237,0,0,0],[50298,237,0,0,0],[50299,238,0,0,0],[50299,238,0,0,0],[50299,238,0,0,0],[50299,238,0,0,0],[50303,239,0,1,0],[50303,239,0,1,0],[50303,239,1,1,0],[50306,240,0,0,1],[50306,240,0,0,1],[50306,240,0,0,1],[50306,240,1,0,1],[50311,241,0,0,1],[50311,241,0,0,1],[50311,241,0,0,1],[50312,242,0,0,1],[50312,242,0,0,1],[50312,242,0,0,1],[50312,242,1,0,1],[50314,243,1,0,0],[50314,243,1,0,0],[50314,243,0,0,0],[50314,243,0,0,0],[50316,244,0,0,0],[50316,244,0,0,0],[50317,245,1,0,0],[50317,245,0,0,0],[50317,245,0,0,0],[50318,246,0,1,0],[50318,246,1,1,0],[50318,246,0,1,0],[50318,246,0,1,0],[50319,247,0,0,1],[50319,247,0,0,1],[50319,247,0,0,1],[50319,247,1,0,1],[50321,248,0,1,0],[50321,248,0,1,0],[50321,248,0,1,0],[50321,248,0,1,0],[50323,249,0,0,1],[50323,249,1,0,1],[50323,249,0,0,1],[50323,249,0,0,1],[50325,250,1,1,0],[50325,250,1,1,0],[50325,250,0,1,0],[50325,250,0,1,0],[50326,251,1,1,1],[50326,251,1,1,1],[50326,251,0,1,1],[50326,251,0,1,1],[50327,252,0,1,0],[50327,252,0,1,0],[50327,252,0,1,0],[50327,252,0,1,0],[50331,253,0,0,0],[50331,253,0,0,0],[50331,253,0,0,0],[50331,253,0,0,0],[50332,254,0,0,0],[50332,254,1,0,0],[50334,255,0,0,0],[50334,255,0,0,0],[50334,255,0,0,0],[50334,255,0,0,0],[50335,256,0,0,0],[50335,256,0,0,0],[50336,257,0,0,0],[50336,257,0,0,0],[50336,257,0,0,0],[50337,258,1,0,1],[50337,258,0,0,1],[50337,258,0,0,1],[50339,259,0,0,0],[50339,259,0,0,0],[50339,259,0,0,0],[50339,259,0,0,0],[50341,260,0,1,0],[50341,260,0,1,0],[50342,261,0,1,1],[50342,261,0,1,1],[50343,262,0,0,0],[50343,262,1,0,0],[50343,262,0,0,0],[50343,262,1,0,0],[50345,263,0,1,0],[50345,263,1,1,0],[50345,263,1,1,0],[50348,264,0,0,0],[50348,264,0,0,0],[50348,264,0,0,0],[50348,264,0,0,0],[50348,264,0,0,0],[50349,265,0,1,0],[50349,265,1,1,0],[50349,265,0,1,0],[50349,265,0,1,0],[50350,266,1,0,1],[50350,266,0,0,1],[50350,266,0,0,1],[50350,266,0,0,1],[50352,267,0,0,1],[50352,267,0,0,1],[50352,267,0,0,1],[50354,268,0,0,0],[50354,268,0,0,0],[50354,268,1,0,0],[50354,268,0,0,0],[50359,269,0,1,0],[50359,269,0,1,0],[50359,269,0,1,0],[50359,269,0,1,0],[50375,270,0,0,1],[50375,270,0,0,1],[50379,5,0,0,1],[50379,5,0,0,1],[50379,5,0,0,1],[50379,5,0,0,1],[50384,271,0,0,1],[50384,271,0,0,1],[50384,271,0,0,1],[50384,271,0,0,1],[50385,272,0,0,0],[50385,272,0,0,0],[50385,272,0,0,0],[50385,272,0,0,0],[50386,273,0,0,0],[50386,273,1,0,0],[50386,273,0,0,0],[50386,273,0,0,0],[50388,274,0,0,0],[50388,274,0,0,0],[50388,274,0,0,0],[50388,274,0,0,0],[50391,275,0,0,0],[50391,275,0,0,0],[50391,275,0,0,0],[50393,276,1,1,0],[50393,276,1,1,0],[50393,276,0,1,0],[50393,276,0,1,0],[50619,277,0,0,0],[50619,277,0,0,0],[50619,277,0,0,0],[50619,277,0,0,0],[50620,278,1,0,0],[50620,278,0,0,0],[50621,279,0,0,0],[50624,280,0,0,0],[50624,280,1,0,0],[50624,280,0,0,0],[50624,280,0,0,0],[50628,282,1,1,0],[50628,282,0,1,0],[50629,283,0,0,0],[50629,283,0,0,0],[50631,284,0,1,0],[50631,284,0,1,0],[50635,285,0,0,1],[50635,285,0,0,1],[50635,285,0,0,1],[50635,285,0,0,1],[50639,286,0,0,0],[50639,286,1,0,0],[50641,287,0,0,0],[50641,287,0,0,0],[50641,287,0,0,0],[50643,288,1,0,0],[50643,288,1,0,0],[50644,289,0,0,0],[50644,289,0,0,0],[50645,290,0,0,0],[50645,290,0,0,0],[50645,290,0,0,0],[50645,290,0,0,0],[50646,291,0,0,0],[50646,291,0,0,0],[50647,292,0,0,0],[50647,292,0,0,0],[50647,292,1,0,0],[50647,292,0,0,0],[50649,293,1,1,0],[50649,293,0,1,0],[50649,293,0,1,0],[50649,293,0,1,0],[50652,294,1,0,0],[50652,294,0,0,0],[50654,295,1,0,0],[50654,295,1,0,0],[50654,295,0,0,0],[50655,296,0,0,0],[50655,296,0,0,0],[50656,297,0,0,0],[50656,297,0,0,0],[50656,297,0,0,0],[50656,297,0,0,0],[50656,297,0,0,0],[50657,298,0,1,0],[50657,298,0,1,0],[50657,298,0,1,0],[50657,298,0,1,0],[50658,299,0,0,0],[50658,299,0,0,0],[50658,299,1,0,0],[50658,299,0,0,0],[50659,300,0,1,0],[50659,300,0,1,0],[50659,300,0,1,0],[50659,300,0,1,0],[50661,301,1,0,1],[50661,301,1,0,1],[50664,302,0,0,0],[50664,302,0,0,0],[50665,303,0,0,0],[50665,303,0,0,0],[50667,304,0,0,0],[50667,304,0,0,0],[50667,304,1,0,0],[50667,304,0,0,0],[50668,305,0,0,0],[50668,305,0,0,0],[50668,305,1,0,0],[50668,305,0,0,0],[50669,306,0,0,1],[50669,306,1,0,1],[50669,306,0,0,1],[50669,306,0,0,1],[50671,307,0,1,0],[50673,308,1,0,0],[50673,308,0,0,0],[50673,308,0,0,0],[50673,308,0,0,0],[50676,309,0,1,0],[50676,309,0,1,0],[50676,309,0,1,0],[50676,309,1,1,0],[50677,310,0,1,0],[50677,310,0,1,0],[50678,311,0,1,0],[50678,311,0,1,0],[50678,311,0,1,0],[50680,312,0,0,0],[50680,312,0,0,0],[50680,312,0,0,0],[50680,312,1,0,0],[50685,313,0,0,0],[50685,313,0,0,0],[50685,313,0,0,0],[50687,314,0,0,0],[50687,314,0,0,0],[50687,314,0,0,0],[50687,314,0,0,0],[50688,315,0,1,0],[50688,315,0,1,0],[50688,315,0,1,0],[50688,315,1,1,0],[50689,316,0,1,0],[50689,316,0,1,0],[50689,316,1,1,0],[50689,316,0,1,0],[50690,317,1,0,0],[50690,317,0,0,0],[50690,317,1,0,0],[50690,317,0,0,0],[50690,317,0,0,0],[50691,318,1,0,1],[50691,318,0,0,1],[50691,318,1,0,1],[50691,318,0,0,1],[50693,319,0,0,0],[50693,319,0,0,0],[50693,319,0,0,0],[50693,319,0,0,0],[50699,320,1,0,0],[50699,320,1,0,0],[50699,320,0,0,0],[50699,320,0,0,0],[50704,321,0,0,0],[50704,321,0,0,0],[50707,322,1,0,0],[50707,322,0,0,0],[50707,322,0,0,0],[50708,323,0,0,0],[50708,323,0,0,0],[50708,323,0,0,0],[50708,323,1,0,0],[50713,324,0,0,0],[50713,324,0,0,0],[50713,324,0,0,0],[50713,324,0,0,0],[50715,325,0,0,0],[50715,325,0,0,0],[50715,325,0,0,0],[50715,325,1,0,0],[50720,326,1,0,0],[50720,326,1,0,0],[50721,327,0,0,0],[50721,327,0,0,0],[50721,327,0,0,0],[50721,327,0,0,0],[50722,328,0,0,0],[50722,328,1,0,0],[50722,328,0,0,0],[50723,329,0,0,0],[50723,329,0,0,0],[50723,329,0,0,0],[50723,329,0,0,0],[50725,330,0,0,0],[50725,330,0,0,0],[50725,330,1,0,0],[50725,330,1,0,0],[50727,331,0,0,1],[50727,331,1,0,1],[50729,332,0,1,0],[50729,332,0,1,0],[50731,333,0,0,0],[50731,333,0,0,0],[50731,333,1,0,0],[50732,334,1,0,0],[50732,334,0,0,0],[50732,334,0,0,0],[50732,334,0,0,0],[50734,335,0,0,0],[50734,335,0,0,0],[50734,335,1,0,0],[50734,335,0,0,0],[50734,335,0,0,0],[50735,336,1,0,0],[50735,336,0,0,0],[50735,336,1,0,0],[50735,336,0,0,0],[50736,337,0,0,1],[50736,337,1,0,1],[50736,337,0,0,1],[50737,338,0,0,0],[50737,338,1,0,0],[50737,338,0,0,0],[50738,339,0,0,0],[50738,339,0,0,0],[50738,339,0,0,0],[50738,339,0,0,0],[50739,340,0,0,0],[50739,340,1,0,0],[50740,341,1,0,0],[50740,341,0,0,0],[50740,341,0,0,0],[50740,341,0,0,0],[50742,342,0,0,0],[50742,342,0,0,0],[50742,342,0,0,0],[50742,342,0,0,0],[50743,343,0,1,0],[50743,343,0,1,0],[50743,343,0,1,0],[50743,343,0,1,0],[50744,344,0,1,0],[50744,344,0,1,0],[50744,344,1,1,0],[50744,344,0,1,0],[50746,345,0,1,0],[50746,345,0,1,0],[50746,345,0,1,0],[50746,345,0,1,0],[50747,346,1,0,1],[50747,346,0,0,1],[50747,346,0,0,1],[50747,346,1,0,1],[50748,347,1,0,0],[50748,347,0,0,0],[50749,348,0,0,0],[50749,348,0,0,0],[50749,348,0,0,0],[50749,348,1,0,0],[50751,349,0,1,0],[50751,349,0,1,0],[50751,349,0,1,0],[50751,349,0,1,0],[50752,350,0,0,0],[50752,350,0,0,0],[50752,350,0,0,0],[50752,350,0,0,0],[50753,351,1,1,1],[50753,351,0,1,1],[50753,351,0,1,1],[50753,351,0,1,1],[50754,352,0,0,1],[50754,352,1,0,1],[50754,352,0,0,1],[50754,352,0,0,1],[50756,353,0,0,0],[50756,353,0,0,0],[50756,353,0,0,0],[50756,353,0,0,0],[50757,354,0,0,0],[50757,354,0,0,0],[50757,354,0,0,0],[50757,354,0,0,0],[50758,355,0,1,0],[50758,355,0,1,0],[50758,355,0,1,0],[50758,355,0,1,0],[50762,356,0,0,0],[50762,356,0,0,0],[50762,356,0,0,0],[50762,356,0,0,0],[50763,357,0,1,0],[50763,357,0,1,0],[50763,357,1,1,0],[50763,357,1,1,0],[50766,358,0,0,1],[50766,358,1,0,1],[50766,358,1,0,1],[50766,358,0,0,1],[50768,359,1,0,0],[50770,360,1,0,0],[50770,360,0,0,0],[50770,360,0,0,0],[50770,360,0,0,0],[50771,361,0,0,0],[50771,361,0,0,0],[50771,361,0,0,0],[50771,361,0,0,0],[50772,362,0,1,0],[50772,362,1,1,0],[50772,362,0,1,0],[50773,363,0,1,0],[50773,363,0,1,0],[50773,363,1,1,0],[50773,363,0,1,0],[50774,364,0,0,0],[50774,364,0,0,0],[50774,364,0,0,0],[50776,365,0,1,0],[50781,366,0,1,0],[50781,366,0,1,0],[50781,366,0,1,0],[50781,366,1,1,0],[50782,367,0,0,0],[50782,367,1,0,0],[50782,367,0,0,0],[50782,367,1,0,0],[50782,367,0,0,0],[50782,367,1,0,0],[50784,368,0,0,0],[50784,368,0,0,0],[50784,368,0,0,0],[50784,368,0,0,0],[50787,369,0,0,0],[50788,370,0,0,0],[50788,370,0,0,0],[50788,370,0,0,0],[50788,370,0,0,0],[50789,371,0,1,0],[50789,371,1,1,0],[50789,371,0,1,0],[50789,371,0,1,0],[50790,372,0,0,0],[50790,372,0,0,0],[50793,373,0,0,0],[50793,373,0,0,0],[50793,373,1,0,0],[50796,374,1,0,1],[50796,374,0,0,1],[50796,374,1,0,1],[50797,375,1,0,0],[50797,375,0,0,0],[50797,375,0,0,0],[50797,375,0,0,0],[50798,376,0,0,0],[50798,376,0,0,0],[50798,376,0,0,0],[50798,376,0,0,0],[50800,377,0,1,0],[50800,377,0,1,0],[50800,377,0,1,0],[50800,377,0,1,0],[50802,378,0,0,0],[50802,378,0,0,0],[50802,378,1,0,0],[50802,378,0,0,0],[50802,378,0,0,0],[50803,379,0,1,0],[50803,379,0,1,0],[50803,379,0,1,0],[50803,379,0,1,0],[50805,380,0,0,1],[50805,380,1,0,1],[50805,380,0,0,1],[50807,381,0,0,0],[50807,381,0,0,0],[50807,381,0,0,0],[50807,381,0,0,0],[50812,382,1,0,0],[50812,382,0,0,0],[50812,382,1,0,0],[50812,382,1,0,0],[50815,383,0,0,0],[50815,383,0,0,0],[50815,383,0,0,0],[50815,383,0,0,0],[50818,384,0,0,0],[50818,384,0,0,0],[50818,384,0,0,0],[50818,384,0,0,0],[50819,385,0,0,0],[50819,385,0,0,0],[50819,385,0,0,0],[50819,385,0,0,0],[50820,386,1,0,1],[50820,386,0,0,1],[50820,386,1,0,1],[50820,386,0,0,1],[50822,387,0,0,0],[50822,387,0,0,0],[50822,387,0,0,0],[50822,387,0,0,0],[50826,388,1,1,0],[50826,388,0,1,0],[50826,388,0,1,0],[50826,388,0,1,0],[50829,389,0,0,1],[50829,389,1,0,1],[50829,389,0,0,1],[51064,390,0,1,1],[51331,391,0,0,0],[51331,391,0,0,0],[51331,391,0,0,0],[51331,391,0,0,0],[55945,392,0,0,0],[55945,392,0,0,0],[55945,392,1,0,0],[55945,392,0,0,0],[57700,393,1,0,0],[57700,393,0,0,0],[57700,393,0,0,0],[57706,394,0,1,0],[57706,394,0,1,0],[57706,394,0,1,0],[57706,394,0,1,0],[59536,395,0,0,1],[59536,395,1,0,1],[61117,396,1,1,0],[61117,396,0,1,0],[61117,396,1,1,0],[61117,396,0,1,0],[61610,397,0,0,0],[61610,397,0,0,0],[61610,397,0,0,0],[61610,397,0,0,0],[63456,398,0,0,0],[63456,398,1,0,0],[63456,398,0,0,0],[63456,398,1,0,0],[63581,280,0,0,0],[63581,280,0,0,0],[63581,280,0,0,0],[63581,280,0,0,0],[64256,399,0,0,0],[64256,399,1,0,0],[64256,399,0,0,0],[64715,400,1,0,0],[64715,400,0,0,0],[64715,400,0,0,0],[68182,55,0,1,1],[68182,55,0,1,1],[68182,55,0,1,1],[68182,55,0,1,1],[68186,401,0,0,1],[68186,401,0,0,1],[68186,401,0,0,1],[68186,401,0,0,1],[68194,70,0,0,0],[68194,70,0,0,0],[68194,70,0,0,0],[68194,70,0,0,0],[68204,78,0,1,0],[68204,78,1,1,0],[68204,78,1,1,0],[68204,78,1,1,0],[68213,88,0,0,0],[68213,88,0,0,0],[68213,88,0,0,0],[68213,88,0,0,0],[68219,69,0,0,0],[68219,69,0,0,0],[68219,69,0,0,0],[68219,69,1,0,0],[68222,85,0,0,1],[68222,85,0,0,1],[68222,85,0,0,1],[68222,85,1,0,1],[68255,402,0,0,1],[68255,402,0,0,1],[68255,402,0,0,1],[68255,402,0,0,1],[68260,110,0,0,0],[68260,110,0,0,0],[68260,110,0,0,0],[68260,110,0,0,0],[68269,403,0,0,1],[68269,403,0,0,1],[68279,114,0,0,0],[68279,114,0,0,0],[68279,114,0,0,0],[68292,404,0,0,1],[68292,404,0,0,1],[68292,404,0,0,1],[68292,404,1,0,1],[68303,123,0,0,0],[68303,123,0,0,0],[68303,123,1,0,0],[68303,123,1,0,0],[68306,124,0,1,0],[68306,124,0,1,0],[68306,124,0,1,0],[68306,124,0,1,0],[68316,405,0,0,0],[68316,405,0,0,0],[68316,405,0,0,0],[68316,405,0,0,0],[68318,128,0,0,0],[68318,128,0,0,0],[68318,128,0,0,0],[68318,128,0,0,0],[68327,406,0,0,0],[68327,406,0,0,0],[68327,406,0,0,0],[68327,406,0,0,0],[68337,160,1,0,0],[68337,160,1,0,0],[68337,160,0,0,0],[68337,160,0,0,0],[68359,158,1,0,0],[68359,158,0,0,0],[68359,158,0,0,0],[68359,158,0,0,0],[68363,407,0,0,0],[68363,407,0,0,0],[68368,143,0,0,0],[68368,143,0,0,0],[68368,143,1,0,0],[68368,143,0,0,0],[68374,408,0,1,0],[68374,408,0,1,0],[68377,152,0,0,0],[68377,152,1,0,0],[68377,152,0,0,0],[68377,152,0,0,0],[68379,144,0,0,0],[68379,144,0,0,0],[68379,144,0,0,0],[68379,144,0,0,0],[68394,177,0,0,0],[68394,177,1,0,0],[68395,174,1,0,0],[68395,174,1,0,0],[68404,182,0,0,0],[68404,182,0,0,0],[68404,182,0,0,0],[68406,183,0,0,0],[68406,183,0,0,0],[68406,183,0,0,0],[68406,183,1,0,0],[68407,175,0,0,1],[68407,175,0,0,1],[68407,175,0,0,1],[68407,175,0,0,1],[68412,409,0,1,0],[68412,409,0,1,0],[68412,409,0,1,0],[68412,409,0,1,0],[68413,410,0,0,0],[68413,410,1,0,0],[68413,410,1,0,0],[68413,410,0,0,0],[68419,411,0,1,0],[68419,411,1,1,0],[68419,411,0,1,0],[68419,411,0,1,0],[68423,412,0,0,1],[68423,412,0,0,1],[68423,412,1,0,1],[68423,412,1,0,1],[68425,173,0,1,0],[68425,173,0,1,0],[68425,173,0,1,0],[68425,173,0,1,0],[68427,413,0,0,1],[68427,413,0,0,1],[68427,413,1,0,1],[68427,413,0,0,1],[68431,414,1,0,0],[68431,414,0,0,0],[68431,414,0,0,0],[68431,414,1,0,0],[68432,415,0,0,1],[68432,415,0,0,1],[68432,415,0,0,1],[68432,415,0,0,1],[68435,416,0,0,1],[68435,416,0,0,1],[68436,417,0,0,0],[68436,417,0,0,0],[68436,417,0,0,0],[68436,417,0,0,0],[68444,418,0,0,0],[68444,418,0,0,0],[68444,418,0,0,0],[68444,418,0,0,0],[68449,419,0,1,0],[68449,419,0,1,0],[68449,419,0,1,0],[68456,196,0,0,0],[68456,196,0,0,0],[68456,196,1,0,0],[68456,196,0,0,0],[68460,194,1,0,0],[68460,194,1,0,0],[68460,194,0,0,0],[68460,194,1,0,0],[68465,193,1,0,1],[68465,193,0,0,1],[68465,193,0,0,1],[68465,193,1,0,1],[68470,191,0,1,0],[68470,191,0,1,0],[68477,202,1,0,1],[68477,202,1,0,1],[68477,202,0,0,1],[68477,202,0,0,1],[68478,420,0,0,0],[68478,420,1,0,0],[68478,420,0,0,0],[68478,420,0,0,0],[68482,421,0,0,0],[68482,421,0,0,0],[68482,421,1,0,0],[68482,421,1,0,0],[68484,192,0,1,0],[68484,192,0,1,0],[68484,192,1,1,0],[68484,192,0,1,0],[68487,204,0,1,1],[68487,204,0,1,1],[68487,204,1,1,1],[68487,204,0,1,1],[68498,218,0,0,0],[68498,218,0,0,0],[68498,218,0,0,0],[68498,218,0,0,0],[68504,422,0,0,0],[68504,422,0,0,0],[68504,422,0,0,0],[68504,422,0,0,0],[68532,239,0,0,0],[68532,239,0,0,0],[68532,239,0,0,0],[68532,239,0,0,0],[68545,242,0,1,1],[68545,242,0,1,1],[68545,242,0,1,1],[68545,242,0,1,1],[68560,189,0,1,0],[68560,189,0,1,0],[68560,189,0,1,0],[68560,189,0,1,0],[68567,233,0,0,0],[68567,233,1,0,0],[68567,233,1,0,0],[68567,233,0,0,0],[68582,251,0,0,1],[68582,251,1,0,1],[68582,251,0,0,1],[68582,251,1,0,1],[68624,423,0,0,0],[68624,423,0,0,0],[68624,423,0,0,0],[68624,423,0,0,0],[68632,271,1,0,1],[68632,271,0,0,1],[68632,271,0,0,1],[68646,424,0,0,0],[68646,424,0,0,0],[68646,424,0,0,0],[68646,424,1,0,0],[68659,425,0,0,1],[68659,425,1,0,1],[68659,425,1,0,1],[68659,425,1,0,1],[68660,426,1,0,0],[68660,426,0,0,0],[68660,426,0,0,0],[68660,426,0,0,0],[68682,427,0,1,0],[68682,427,0,1,0],[68682,427,1,1,0],[68682,427,0,1,0],[68698,428,0,0,1],[68698,428,0,0,1],[68698,428,1,0,1],[68698,428,0,0,1],[68702,429,0,0,0],[68702,429,0,0,0],[68702,429,0,0,0],[68702,429,0,0,0],[68705,430,1,0,0],[68705,430,0,0,0],[68705,430,0,0,0],[68705,430,0,0,0],[68708,431,1,0,0],[68708,431,0,0,0],[68708,431,0,0,0],[68708,431,0,0,0],[68711,432,1,0,0],[68711,432,0,0,0],[68711,432,0,0,0],[68711,432,0,0,0],[68737,433,0,0,0],[68737,433,0,0,0],[68737,433,0,0,0],[68737,433,0,0,0],[68738,434,0,0,0],[68738,434,0,0,0],[68738,434,0,0,0],[68738,434,0,0,0],[68740,435,0,0,0],[68740,435,0,0,0],[68740,435,0,0,0],[68740,435,0,0,0],[68741,436,1,0,0],[68741,436,1,0,0],[68741,436,0,0,0],[68741,436,0,0,0],[68752,437,0,0,0],[68752,437,0,0,0],[68752,437,1,0,0],[68752,437,0,0,0],[68755,438,1,1,0],[68755,438,1,1,0],[68755,438,1,1,0],[68755,438,1,1,0],[68756,439,0,1,1],[68756,439,0,1,1],[68756,439,0,1,1],[68757,440,0,0,0],[68757,440,0,0,0],[68757,440,0,0,0],[68827,441,0,0,1],[68827,441,0,0,1],[68827,441,0,0,1],[68849,277,0,0,0],[68849,277,0,0,0],[68849,277,0,0,0],[68849,277,0,0,0],[68857,281,0,0,0],[68861,442,0,0,0],[68861,442,0,0,0],[68861,442,0,0,0],[68861,442,0,0,0],[68874,288,1,0,0],[68874,288,1,0,0],[68874,288,0,0,0],[68874,288,1,0,0],[68886,300,0,0,0],[68886,300,1,0,0],[68886,300,0,0,0],[68886,300,0,0,0],[68887,443,0,0,1],[68887,443,0,0,1],[68887,443,0,0,1],[68888,294,1,0,0],[68888,294,0,0,0],[68888,294,0,0,0],[68888,294,0,0,0],[68895,302,0,0,0],[68895,302,0,0,0],[68895,302,0,0,0],[68895,302,0,0,0],[68901,307,0,0,0],[68901,307,0,0,0],[68901,307,0,0,0],[68901,307,1,0,0],[68908,311,0,0,0],[68908,311,0,0,0],[68908,311,0,0,0],[68909,310,0,0,0],[68909,310,0,0,0],[68909,310,0,0,0],[68909,310,0,0,0],[68952,331,1,1,1],[68952,331,1,1,1],[68952,331,0,1,1],[68952,331,0,1,1],[69066,444,0,0,0],[69066,444,0,0,0],[69066,444,0,0,0],[69066,444,1,0,0],[69068,29,0,0,0],[69068,29,0,0,0],[69068,29,1,0,0],[69068,29,0,0,0],[69079,32,0,0,0],[69079,32,0,0,0],[69079,32,0,0,0],[69079,32,0,0,0],[69093,445,1,1,0],[69093,445,0,1,0],[69093,445,1,1,0],[69093,445,1,1,0],[69095,39,0,0,1],[69095,39,1,0,1],[69095,39,0,0,1],[69095,39,1,0,1],[69096,38,0,0,0],[69096,38,0,0,0],[69096,38,0,0,0],[69096,38,0,0,0],[69106,446,0,0,0],[69106,446,0,0,0],[69106,446,0,0,0],[69106,446,0,0,0],[69112,447,0,0,1],[69112,447,1,0,1],[69112,447,0,0,1],[69112,447,1,0,1],[69120,48,0,0,0],[69120,48,0,0,0],[69120,48,0,0,0],[69120,48,0,0,0],[69125,50,0,1,1],[69125,50,0,1,1],[69125,50,0,1,1],[69125,50,0,1,1],[69129,448,0,0,0],[69129,448,0,0,0],[69129,448,0,0,0],[69129,448,0,0,0],[69141,449,0,0,0],[69141,449,0,0,0],[69141,449,0,0,0],[69141,449,0,0,0],[69144,450,1,0,0],[69144,450,0,0,0],[69144,450,1,0,0],[69144,450,0,0,0],[69147,57,0,0,0],[69147,57,0,0,0],[69147,57,0,0,0],[69147,57,0,0,0],[69152,451,0,1,1],[69152,451,0,1,1],[69152,451,0,1,1],[69152,451,0,1,1],[69155,61,0,0,0],[69155,61,0,0,0],[69155,61,0,0,0],[69159,452,0,0,1],[69159,452,0,0,1],[69159,452,0,0,1],[69159,452,0,0,1],[69161,453,0,0,1],[69161,453,0,0,1],[69161,453,0,0,1],[69161,453,0,0,1],[69174,454,1,0,0],[69174,454,1,0,0],[69174,454,1,0,0],[69174,454,1,0,0],[69176,68,0,0,1],[69176,68,1,0,1],[69176,68,0,0,1],[69176,68,1,0,1],[69188,455,0,0,0],[69188,455,0,0,0],[69188,455,0,0,0],[69188,455,0,0,0],[70280,456,0,0,1],[70280,456,0,0,1],[72283,457,0,0,1],[72283,457,0,0,1],[72283,457,0,0,1],[73316,458,0,0,1],[73316,458,0,0,1],[73316,458,0,0,1],[73316,458,0,0,1],[73497,459,0,0,0],[73497,459,1,0,0],[73497,459,1,0,0],[73497,459,1,0,0],[74417,460,0,0,0],[74417,460,0,0,0],[74417,460,0,0,0],[74417,460,0,0,0],[74420,461,0,0,0],[74420,461,0,0,0],[75440,462,0,0,1],[75440,462,0,0,1],[75440,462,1,0,1],[75440,462,0,0,1],[76240,463,0,0,0],[76240,463,0,0,0],[76240,463,1,0,0],[76240,463,0,0,0],[77373,464,0,1,0],[77373,464,1,1,0],[77373,464,0,1,0],[77373,464,0,1,0],[78280,465,0,1,1],[78280,465,0,1,1],[78592,466,0,0,0],[78592,466,0,0,0],[78592,466,0,0,0],[78592,466,0,0,0],[80348,467,0,1,0],[80348,467,1,1,0],[80348,467,0,1,0],[80348,467,0,1,0],[81035,468,1,0,0],[81297,469,0,1,0],[81297,469,0,1,0],[81297,469,1,1,0],[81297,469,0,1,0],[81501,470,0,0,0],[81501,470,0,0,0],[81501,470,0,0,0],[81501,470,1,0,0],[81638,471,0,0,0],[81638,471,0,0,0],[82275,472,1,1,0],[82275,472,1,1,0],[83094,473,0,1,1],[84687,474,0,0,0],[84687,474,1,0,0],[84688,475,0,1,1],[84689,476,0,1,0],[84689,476,1,1,0],[84689,476,0,1,0],[84689,476,1,1,0],[84690,477,0,0,1],[84690,477,0,0,1],[84690,477,0,0,1],[84692,478,0,1,1],[84692,478,0,1,1],[84692,478,0,1,1],[84692,478,0,1,1],[84693,479,1,0,1],[84693,479,1,0,1],[84693,479,0,0,1],[84693,479,0,0,1],[84695,480,0,0,0],[84695,480,0,0,0],[84695,480,0,0,0],[84695,480,0,0,0],[84696,481,0,0,0],[84696,481,0,0,0],[84696,481,0,0,0],[84696,481,0,0,0],[84697,482,0,0,1],[84697,482,0,0,1],[84697,482,0,0,1],[84697,482,0,0,1],[84699,483,0,0,0],[84699,483,0,0,0],[84699,483,0,0,0],[84699,483,0,0,0],[84702,484,0,0,0],[84702,484,0,0,0],[84702,484,0,0,0],[84704,485,0,0,0],[84706,486,0,0,0],[84706,486,0,0,0],[84706,486,1,0,0],[84706,486,0,0,0],[84708,487,1,0,0],[84708,487,0,0,0],[84709,488,0,0,0],[84709,488,0,0,0],[84709,488,0,0,0],[84709,488,0,0,0],[84710,489,0,0,0],[84710,489,1,0,0],[84710,489,0,0,0],[84710,489,0,0,0],[84711,490,0,0,0],[84711,490,1,0,0],[84711,490,0,0,0],[84711,490,0,0,0],[84713,491,0,1,1],[84713,491,0,1,1],[84713,491,1,1,1],[84714,492,1,1,1],[84714,492,0,1,1],[84714,492,0,1,1],[84716,493,1,0,0],[84716,493,0,0,0],[84716,493,0,0,0],[84716,493,1,0,0],[84718,494,1,0,0],[84718,494,0,0,0],[84718,494,0,0,0],[84718,494,0,0,0],[84721,495,0,0,0],[84721,495,0,0,0],[84721,495,1,0,0],[84721,495,0,0,0],[84724,496,1,0,0],[84724,496,0,0,0],[84724,496,1,0,0],[84724,496,0,0,0],[84725,497,1,0,0],[84725,497,0,0,0],[84725,497,0,0,0],[84727,498,0,0,0],[84727,498,0,0,0],[84727,498,0,0,0],[84727,498,0,0,0],[84730,499,0,0,1],[84730,499,0,0,1],[84730,499,0,0,1],[84730,499,1,0,1],[84731,500,0,1,0],[84732,501,0,1,0],[84732,501,0,1,0],[84733,502,0,0,0],[84733,502,0,0,0],[84733,502,0,0,0],[84733,502,0,0,0],[84734,503,0,0,1],[84734,503,0,0,1],[84734,503,1,0,1],[84734,503,0,0,1],[84735,504,0,0,0],[84735,504,0,0,0],[84735,504,1,0,0],[84735,504,1,0,0],[84738,505,0,0,0],[84738,505,1,0,0],[84738,505,1,0,0],[84738,505,1,0,0],[84740,506,0,0,0],[84740,506,1,0,0],[84740,506,0,0,0],[84740,506,0,0,0],[84742,507,0,0,0],[84742,507,0,0,0],[84742,507,0,0,0],[84742,507,0,0,0],[84743,508,1,0,0],[84743,508,0,0,0],[84743,508,0,0,0],[84743,508,0,0,0],[84749,509,1,0,0],[84749,509,0,0,0],[84749,509,0,0,0],[84749,509,0,0,0],[84750,510,0,0,0],[84750,510,1,0,0],[84750,510,0,0,0],[84750,510,0,0,0],[84751,511,1,0,0],[84751,511,1,0,0],[84751,511,0,0,0],[84751,511,0,0,0],[84753,512,0,0,0],[84753,512,0,0,0],[84753,512,0,0,0],[84753,512,0,0,0],[84754,513,0,1,0],[84754,513,0,1,0],[84754,513,1,1,0],[84758,514,0,0,0],[84758,514,1,0,0],[84758,514,1,0,0],[84758,514,0,0,0],[84760,515,0,0,0],[84760,515,0,0,0],[84760,515,0,0,0],[84761,516,0,0,0],[84761,516,0,0,0],[84761,516,0,0,0],[84761,516,0,0,0],[84762,517,0,0,0],[84762,517,0,0,0],[84762,517,0,0,0],[84762,517,0,0,0],[84764,518,0,0,0],[84764,518,1,0,0],[84764,518,0,0,0],[84764,518,0,0,0],[84768,519,0,0,0],[84768,519,0,0,0],[84769,520,0,1,1],[84769,520,0,1,1],[84775,521,0,0,1],[84775,521,1,0,1],[84775,521,0,0,1],[84775,521,0,0,1],[84776,522,0,0,1],[84776,522,0,0,1],[84776,522,0,0,1],[84776,522,0,0,1],[84778,523,0,0,0],[84778,523,0,0,0],[84778,523,1,0,0],[84778,523,1,0,0],[84779,524,0,0,0],[84779,524,0,0,0],[84779,524,0,0,0],[84779,524,1,0,0],[84780,525,0,0,0],[84780,525,0,0,0],[84780,525,0,0,0],[84780,525,1,0,0],[84784,526,1,0,0],[84784,526,1,0,0],[84785,527,1,0,0],[84785,527,0,0,0],[84785,527,0,0,0],[84785,527,0,0,0],[84786,528,0,0,0],[84786,528,0,0,0],[84786,528,0,0,0],[84790,529,0,0,1],[84793,530,0,0,0],[84793,530,0,0,0],[84793,530,0,0,0],[84793,530,0,0,0],[84796,531,1,0,0],[84796,531,0,0,0],[84798,532,0,0,0],[84798,532,0,0,0],[84798,532,1,0,0],[84798,532,0,0,0],[84799,533,1,0,0],[84799,533,0,0,0],[84799,533,0,0,0],[84799,533,1,0,0],[84802,534,0,0,0],[84802,534,0,0,0],[84802,534,0,0,0],[84802,534,0,0,0],[84803,535,1,0,0],[84803,535,1,0,0],[84803,535,0,0,0],[84803,535,1,0,0],[84804,536,1,0,0],[84805,537,0,0,0],[84805,537,0,0,0],[84805,537,0,0,0],[84805,537,0,0,0],[84807,538,0,0,1],[84807,538,0,0,1],[84808,539,0,0,0],[84808,539,1,0,0],[84808,539,0,0,0],[84808,539,0,0,0],[84809,540,0,1,0],[84809,540,1,1,0],[84809,540,1,1,0],[84809,540,0,1,0],[84813,541,0,0,0],[84813,541,1,0,0],[84813,541,0,0,0],[84813,541,0,0,0],[84814,542,0,0,0],[84814,542,0,0,0],[84815,543,0,0,0],[84815,543,0,0,0],[84815,543,1,0,0],[84815,543,0,0,0],[84822,544,0,0,0],[84822,544,0,0,0],[84822,544,0,0,0],[84822,544,0,0,0],[84823,545,0,0,0],[84823,545,1,0,0],[84823,545,1,0,0],[84823,545,0,0,0],[84824,546,0,0,0],[84824,546,0,0,0],[84826,547,0,1,0],[84826,547,0,1,0],[84826,547,0,1,0],[84826,547,0,1,0],[84829,548,1,0,0],[84829,548,0,0,0],[84829,548,0,0,0],[84829,548,0,0,0],[84831,549,0,0,0],[84831,549,0,0,0],[84831,549,0,0,0],[84831,549,0,0,0],[84834,550,0,0,0],[84834,550,0,0,0],[84834,550,0,0,0],[84834,550,0,0,0],[84835,551,0,0,0],[84835,551,0,0,0],[84835,551,0,0,0],[84835,551,0,0,0],[84838,552,1,1,0],[84838,552,0,1,0],[84838,552,1,1,0],[84838,552,0,1,0],[84839,553,0,0,0],[84839,553,0,0,0],[84839,553,0,0,0],[84839,553,0,0,0],[84840,554,1,0,0],[84840,554,0,0,0],[84851,555,0,0,0],[84851,555,1,0,0],[84851,555,0,0,0],[84851,555,0,0,0],[84852,556,0,0,0],[84852,556,0,0,0],[84852,556,0,0,0],[84852,556,0,0,0],[84853,557,0,0,0],[84853,557,0,0,0],[84853,557,1,0,0],[84853,557,1,0,0],[84854,558,0,0,0],[84854,558,0,0,0],[84854,558,0,0,0],[84854,558,0,0,0],[84855,559,0,0,0],[84855,559,1,0,0],[84855,559,0,0,0],[84856,560,0,0,0],[84856,560,0,0,0],[84856,560,0,0,0],[84856,560,0,0,0],[84857,561,0,0,0],[84857,561,0,0,0],[84859,562,1,0,0],[84859,562,1,0,0],[84859,562,0,0,0],[84859,562,0,0,0],[84861,563,1,0,0],[84861,563,1,0,0],[84861,563,0,0,0],[84861,563,0,0,0],[84863,564,0,0,0],[84863,564,0,0,0],[84863,564,0,0,0],[84863,564,0,0,0],[84864,565,0,1,0],[84864,565,0,1,0],[84864,565,1,1,0],[84864,565,0,1,0],[84865,566,0,0,0],[84865,566,0,0,0],[84865,566,1,0,0],[84865,566,0,0,0],[84866,567,0,1,1],[84866,567,0,1,1],[84866,567,0,1,1],[84866,567,0,1,1],[84868,568,0,1,0],[84868,568,1,1,0],[84868,568,0,1,0],[84868,568,0,1,0],[84870,569,0,0,0],[84870,569,0,0,0],[84870,569,0,0,0],[84870,569,0,0,0],[84874,570,1,1,0],[84874,570,0,1,0],[84874,570,0,1,0],[84874,570,0,1,0],[84876,571,0,1,0],[84876,571,0,1,0],[84877,572,0,0,0],[84877,572,1,0,0],[84877,572,0,0,0],[84877,572,1,0,0],[84878,573,0,0,1],[84878,573,1,0,1],[84878,573,1,0,1],[84878,573,0,0,1],[84879,574,0,0,0],[84879,574,0,0,0],[84879,574,0,0,0],[84879,574,0,0,0],[84881,575,0,0,0],[84881,575,0,0,0],[84881,575,0,0,0],[84881,575,0,0,0],[84882,576,1,0,0],[84882,576,0,0,0],[84882,576,1,0,0],[84882,576,0,0,0],[84883,577,0,1,1],[84883,577,0,1,1],[84883,577,1,1,1],[84883,577,0,1,1],[84884,578,0,0,0],[84884,578,0,0,0],[84884,578,0,0,0],[84884,578,0,0,0],[84885,579,0,0,0],[84885,579,0,0,0],[84887,580,1,0,0],[84887,580,0,0,0],[84887,580,0,0,0],[84887,580,0,0,0],[84890,581,0,0,0],[84890,581,0,0,0],[84890,581,0,0,0],[84890,581,0,0,0],[84893,582,0,0,0],[84893,582,1,0,0],[84894,583,1,0,0],[84894,583,1,0,0],[84894,583,0,0,0],[84894,583,0,0,0],[84896,584,0,0,1],[84896,584,1,0,1],[84896,584,1,0,1],[84896,584,0,0,1],[84912,585,0,0,1],[84912,585,0,0,1],[84912,585,0,0,1],[84912,585,1,0,1],[84917,586,0,0,0],[84917,586,1,0,0],[84917,586,0,0,0],[84917,586,0,0,0],[84918,587,0,0,0],[84920,588,0,1,1],[84920,588,0,1,1],[84920,588,0,1,1],[84920,588,0,1,1],[84921,589,0,0,0],[84921,589,1,0,0],[84921,589,0,0,0],[84921,589,1,0,0],[84922,590,0,1,1],[84922,590,0,1,1],[84923,591,1,0,0],[84923,591,0,0,0],[84923,591,0,0,0],[84923,591,0,0,0],[84928,592,0,0,1],[84928,592,0,0,1],[84928,592,0,0,1],[84928,592,1,0,1],[84930,593,1,0,1],[84930,593,0,0,1],[84930,593,0,0,1],[84930,593,0,0,1],[84931,594,0,0,0],[84931,594,0,0,0],[84931,594,0,0,0],[84931,594,0,0,0],[84933,595,0,0,0],[84933,595,1,0,0],[84933,595,0,0,0],[84933,595,0,0,0],[84935,596,0,0,0],[84935,596,1,0,0],[84935,596,0,0,0],[84935,596,0,0,0],[84936,597,0,0,0],[84936,597,0,0,0],[84936,597,0,0,0],[84936,597,1,0,0],[84937,598,0,0,0],[84937,598,0,0,0],[84937,598,0,0,0],[84937,598,0,0,0],[84939,599,0,0,0],[84939,599,0,0,0],[84939,599,0,0,0],[84939,599,0,0,0],[84942,600,0,0,0],[84942,600,0,0,0],[84942,600,0,0,0],[84945,601,0,1,0],[84945,601,0,1,0],[84945,601,0,1,0],[84945,601,0,1,0],[84946,602,0,0,0],[84946,602,0,0,0],[84946,602,0,0,0],[84946,602,0,0,0],[84947,603,0,0,1],[84947,603,0,0,1],[84947,603,0,0,1],[84947,603,1,0,1],[84949,604,0,1,0],[84949,604,0,1,0],[84949,604,1,1,0],[84949,604,0,1,0],[84952,605,0,1,0],[84952,605,0,1,0],[84952,605,0,1,0],[84957,606,0,1,0],[84957,606,0,1,0],[84957,606,0,1,0],[84957,606,0,1,0],[84960,607,1,0,0],[84960,607,1,0,0],[84960,607,0,0,0],[84960,607,0,0,0],[84961,608,0,0,0],[84961,608,0,0,0],[84961,608,0,0,0],[84961,608,0,0,0],[84962,609,0,0,0],[84962,609,0,0,0],[84962,609,0,0,0],[84962,609,0,0,0],[84965,610,0,1,0],[84965,610,0,1,0],[84965,610,0,1,0],[84965,610,1,1,0],[84966,611,0,1,0],[84966,611,0,1,0],[84969,612,1,0,1],[84970,613,0,1,0],[84970,613,0,1,0],[84971,614,0,1,0],[84971,614,0,1,0],[84971,614,1,1,0],[84973,615,0,0,0],[84973,615,0,0,0],[84973,615,0,0,0],[84973,615,0,0,0],[84974,616,1,0,1],[84974,616,0,0,1],[84974,616,0,0,1],[84974,616,0,0,1],[84976,617,0,0,0],[84976,617,0,0,0],[84976,617,0,0,0],[84976,617,0,0,0],[84977,618,0,0,1],[84977,618,0,0,1],[84977,618,0,0,1],[84977,618,0,0,1],[84978,619,0,0,0],[84978,619,0,0,0],[84978,619,0,0,0],[84978,619,0,0,0],[84982,620,0,0,1],[84982,620,1,0,1],[84982,620,1,0,1],[84982,620,0,0,1],[84985,621,0,1,0],[84985,621,0,1,0],[84985,621,0,1,0],[84985,621,1,1,0],[84986,622,0,0,0],[84986,622,0,0,0],[84986,622,0,0,0],[84986,622,0,0,0],[84987,623,0,1,0],[84987,623,1,1,0],[84987,623,0,1,0],[84987,623,0,1,0],[84990,624,0,0,1],[84990,624,1,0,1],[84990,624,0,0,1],[84990,624,0,0,1],[84991,625,0,0,0],[84991,625,0,0,0],[84991,625,0,0,0],[84991,625,1,0,0],[84992,626,0,1,0],[84992,626,0,1,0],[84992,626,1,1,0],[84993,627,0,0,0],[84993,627,1,0,0],[84993,627,1,0,0],[84993,627,0,0,0],[84994,628,0,1,0],[84994,628,0,1,0],[84994,628,0,1,0],[84994,628,0,1,0],[84996,629,0,0,0],[84996,629,0,0,0],[84996,629,0,0,0],[84996,629,0,0,0],[85000,630,0,1,1],[85000,630,0,1,1],[85000,630,1,1,1],[85000,630,1,1,1],[85002,631,0,0,1],[85002,631,0,0,1],[85002,631,0,0,1],[85002,631,0,0,1],[85004,632,0,0,0],[85010,633,0,0,0],[85010,633,0,0,0],[85010,633,1,0,0],[85010,633,0,0,0],[85011,634,1,0,1],[85011,634,0,0,1],[85012,635,0,0,0],[85012,635,1,0,0],[85012,635,0,0,0],[85012,635,0,0,0],[85018,636,0,0,0],[85018,636,0,0,0],[85019,637,1,0,0],[85019,637,1,0,0],[85020,638,0,1,0],[85020,638,1,1,0],[85020,638,0,1,0],[85020,638,0,1,0],[85023,639,0,0,0],[85023,639,1,0,0],[85023,639,0,0,0],[85023,639,0,0,0],[85024,640,0,0,1],[85024,640,0,0,1],[85024,640,0,0,1],[85024,640,0,0,1],[85026,641,0,0,0],[85026,641,0,0,0],[85027,642,0,0,0],[85027,642,1,0,0],[85027,642,0,0,0],[85027,642,0,0,0],[85028,643,0,0,0],[85028,643,0,0,0],[85028,643,0,0,0],[85028,643,0,0,0],[85029,644,1,0,0],[85029,644,1,0,0],[85029,644,0,0,0],[85029,644,1,0,0],[85030,645,0,1,1],[85030,645,0,1,1],[85030,645,0,1,1],[85030,645,0,1,1],[85031,646,1,0,0],[85031,646,0,0,0],[85031,646,0,0,0],[85031,646,0,0,0],[85033,647,0,0,0],[85033,647,0,0,0],[85033,647,0,0,0],[85033,647,0,0,0],[85034,648,1,0,0],[85034,648,1,0,0],[85035,649,0,0,0],[85035,649,0,0,0],[85035,649,1,0,0],[85035,649,0,0,0],[85036,650,0,0,0],[85036,650,0,0,0],[85036,650,1,0,0],[85036,650,0,0,0],[85037,651,1,0,1],[85037,651,0,0,1],[85037,651,0,0,1],[85037,651,0,0,1],[85038,652,1,0,1],[85038,652,0,0,1],[85038,652,0,0,1],[85038,652,1,0,1],[85042,653,0,1,0],[85042,653,0,1,0],[85042,653,0,1,0],[85042,653,0,1,0],[85044,654,0,0,0],[85044,654,1,0,0],[85046,655,0,1,0],[85046,655,0,1,0],[85046,655,0,1,0],[85046,655,0,1,0],[85048,656,1,1,0],[85048,656,1,1,0],[85048,656,0,1,0],[85048,656,0,1,0],[85052,657,0,0,0],[85052,657,1,0,0],[85052,657,0,0,0],[85053,658,0,1,1],[85053,658,0,1,1],[85053,658,0,1,1],[85053,658,1,1,1],[85055,659,0,0,0],[85055,659,1,0,0],[85055,659,1,0,0],[85057,660,0,0,0],[85057,660,0,0,0],[85057,660,0,0,0],[85057,660,1,0,0],[85062,661,0,0,0],[85062,661,0,0,0],[85062,661,0,0,0],[85062,661,0,0,0],[85063,662,0,0,0],[85064,663,0,0,1],[85064,663,0,0,1],[85064,663,0,0,1],[85064,663,0,0,1],[85066,664,1,0,0],[85069,665,0,1,1],[85069,665,0,1,1],[85069,665,0,1,1],[85069,665,0,1,1],[85075,666,0,0,0],[85075,666,0,0,0],[85075,666,0,0,0],[85075,666,0,0,0],[85076,667,0,0,0],[85076,667,0,0,0],[85077,668,0,0,0],[85077,668,0,0,0],[85077,668,0,0,0],[85077,668,0,0,0],[85079,669,1,0,0],[85079,669,0,0,0],[85079,669,0,0,0],[85079,669,0,0,0],[85080,670,0,1,0],[85080,670,0,1,0],[85080,670,0,1,0],[85080,670,0,1,0],[85084,671,0,0,0],[85084,671,0,0,0],[85084,671,1,0,0],[85086,672,1,1,1],[85086,672,0,1,1],[85086,672,1,1,1],[85086,672,0,1,1],[85087,673,0,0,1],[85087,673,1,0,1],[85087,673,0,0,1],[85087,673,0,0,1],[85090,674,0,0,0],[85090,674,0,0,0],[85090,674,0,0,0],[85091,675,0,0,0],[85091,675,0,0,0],[85093,676,1,0,0],[85093,676,0,0,0],[85093,676,0,0,0],[85093,676,1,0,0],[85094,677,1,0,0],[85094,677,0,0,0],[85094,677,0,0,0],[85094,677,1,0,0],[85096,678,1,0,0],[85096,678,0,0,0],[85096,678,1,0,0],[85096,678,0,0,0],[85099,679,1,0,0],[85099,679,0,0,0],[85099,679,0,0,0],[85099,679,1,0,0],[85100,680,0,1,1],[85100,680,0,1,1],[85102,681,0,0,0],[85102,681,0,0,0],[85102,681,0,0,0],[85102,681,0,0,0],[85103,682,0,0,0],[85103,682,0,0,0],[85103,682,1,0,0],[85105,683,0,0,0],[85105,683,0,0,0],[85108,684,0,0,0],[85108,684,0,0,0],[85108,684,0,0,0],[85108,684,0,0,0],[85109,685,0,0,0],[85109,685,1,0,0],[85109,685,0,0,0],[85109,685,0,0,0],[85110,686,0,1,0],[85110,686,0,1,0],[85110,686,0,1,0],[85110,686,0,1,0],[85112,687,0,0,0],[85112,687,0,0,0],[85112,687,1,0,0],[85112,687,0,0,0],[85113,688,0,0,1],[85113,688,0,0,1],[85113,688,0,0,1],[85113,688,0,0,1],[85114,689,0,1,0],[85114,689,0,1,0],[85114,689,0,1,0],[85114,689,0,1,0],[85115,690,0,0,0],[85115,690,0,0,0],[85115,690,1,0,0],[85115,690,1,0,0],[85116,691,0,0,0],[85116,691,1,0,0],[85116,691,0,0,0],[85116,691,0,0,0],[85118,692,0,0,0],[85118,692,0,0,0],[85118,692,0,0,0],[85118,692,0,0,0],[85119,693,0,0,0],[85119,693,0,0,0],[85119,693,0,0,0],[85119,693,0,0,0],[85121,694,0,1,0],[85121,694,0,1,0],[85121,694,0,1,0],[85121,694,0,1,0],[85122,695,1,0,0],[85122,695,1,0,0],[85122,695,1,0,0],[85122,695,0,0,0],[85123,696,0,1,0],[85123,696,0,1,0],[85123,696,0,1,0],[85123,696,0,1,0],[85124,697,0,0,0],[85124,697,0,0,0],[85124,697,0,0,0],[85124,697,0,0,0],[85127,698,0,0,0],[85127,698,0,0,0],[85127,698,1,0,0],[85127,698,0,0,0],[85128,699,0,0,0],[85128,699,0,0,0],[85128,699,1,0,0],[85128,699,0,0,0],[85131,700,0,0,0],[85131,700,0,0,0],[85131,700,0,0,0],[85131,700,0,0,0],[85132,701,0,0,1],[85132,701,1,0,1],[85132,701,1,0,1],[85132,701,0,0,1],[85133,702,0,0,1],[85133,702,1,0,1],[85133,702,1,0,1],[85133,702,0,0,1],[85134,703,1,0,1],[85134,703,0,0,1],[85134,703,0,0,1],[85134,703,0,0,1],[85135,704,0,0,0],[85135,704,0,0,0],[85135,704,0,0,0],[85136,705,0,0,0],[85136,705,0,0,0],[85136,705,0,0,0],[85136,705,0,0,0],[85139,706,0,0,0],[85139,706,0,0,0],[85139,706,1,0,0],[85140,707,0,0,0],[85140,707,0,0,0],[85140,707,1,0,0],[85143,708,0,0,0],[85143,708,0,0,0],[85143,708,0,0,0],[85143,708,0,0,0],[85144,709,0,0,0],[85144,709,0,0,0],[85145,710,0,0,0],[85147,711,0,0,0],[85147,711,0,0,0],[85147,711,0,0,0],[85147,711,1,0,0],[85148,712,0,0,0],[85148,712,1,0,0],[85148,712,0,0,0],[85148,712,0,0,0],[85150,713,0,0,0],[85150,713,0,0,0],[85151,714,1,1,0],[85151,714,0,1,0],[85151,714,0,1,0],[85151,714,0,1,0],[85152,715,1,1,0],[85152,715,1,1,0],[85152,715,0,1,0],[85152,715,0,1,0],[85153,716,1,0,0],[85153,716,0,0,0],[85154,717,0,0,0],[85154,717,1,0,0],[85154,717,0,0,0],[85154,717,1,0,0],[85157,718,0,1,0],[85157,718,1,1,0],[85157,718,0,1,0],[85157,718,0,1,0],[85159,719,0,0,0],[85159,719,0,0,0],[85161,720,0,0,1],[85161,720,0,0,1],[85161,720,0,0,1],[85161,720,0,0,1],[85162,721,0,0,1],[85162,721,0,0,1],[85162,721,0,0,1],[85162,721,1,0,1],[85163,722,0,0,0],[85163,722,1,0,0],[85163,722,0,0,0],[85163,722,0,0,0],[85164,723,0,0,0],[85164,723,0,0,0],[85164,723,0,0,0],[85164,723,0,0,0],[85165,724,0,0,0],[85165,724,0,0,0],[85166,725,0,1,0],[85166,725,0,1,0],[85166,725,0,1,0],[85166,725,0,1,0],[85167,726,0,0,0],[85167,726,1,0,0],[85168,727,0,0,1],[85168,727,1,0,1],[85168,727,1,0,1],[85168,727,1,0,1],[85169,728,0,0,0],[85169,728,0,0,0],[85169,728,0,0,0],[85169,728,0,0,0],[85172,729,0,0,0],[85172,729,0,0,0],[85172,729,0,0,0],[85172,729,0,0,0],[85174,730,0,0,1],[85174,730,1,0,1],[85174,730,0,0,1],[85174,730,0,0,1],[85175,731,1,0,0],[85175,731,0,0,0],[85175,731,0,0,0],[85175,731,0,0,0],[85176,732,1,1,0],[85176,732,0,1,0],[85176,732,0,1,0],[85176,732,0,1,0],[85180,733,0,0,0],[85180,733,1,0,0],[85180,733,0,0,0],[85180,733,0,0,0],[85181,734,1,1,0],[85181,734,1,1,0],[85184,735,0,0,0],[85184,735,1,0,0],[85184,735,0,0,0],[85184,735,0,0,0],[85186,736,0,1,1],[85186,736,0,1,1],[85186,736,1,1,1],[85192,737,0,0,1],[85192,737,0,0,1],[85192,737,0,0,1],[85192,737,0,0,1],[85197,738,0,0,1],[85197,738,0,0,1],[85197,738,1,0,1],[85197,738,0,0,1],[85198,739,0,0,1],[85198,739,0,0,1],[85198,739,0,0,1],[85198,739,0,0,1],[85199,740,0,0,0],[85199,740,0,0,0],[85207,741,0,0,0],[85207,741,1,0,0],[85207,741,0,0,0],[85207,741,1,0,0],[85210,742,0,0,0],[85210,742,0,0,0],[85210,742,0,0,0],[85210,742,0,0,0],[85212,743,1,0,0],[85212,743,0,0,0],[85212,743,0,0,0],[85212,743,0,0,0],[85213,744,1,1,1],[85213,744,0,1,1],[85213,744,0,1,1],[85213,744,0,1,1],[85214,745,0,0,0],[85214,745,0,0,0],[85214,745,1,0,0],[85214,745,0,0,0],[85216,746,1,1,0],[85216,746,0,1,0],[85216,746,0,1,0],[85216,746,0,1,0],[85217,747,0,0,0],[85217,747,1,0,0],[85217,747,1,0,0],[85217,747,0,0,0],[85219,748,0,1,1],[85219,748,1,1,1],[85219,748,1,1,1],[85219,748,0,1,1],[85222,749,0,0,0],[85222,749,0,0,0],[85222,749,0,0,0],[85225,750,0,1,0],[85225,750,1,1,0],[85225,750,0,1,0],[85225,750,1,1,0],[85226,751,0,0,1],[85226,751,1,0,1],[85226,751,1,0,1],[85230,752,0,0,1],[85230,752,0,0,1],[85230,752,0,0,1],[85230,752,0,0,1],[85234,315,1,0,0],[85234,315,0,0,0],[85234,315,0,0,0],[85234,315,0,0,0],[85235,753,1,1,0],[85235,753,0,1,0],[85235,753,0,1,0],[85235,753,0,1,0],[85236,754,0,0,0],[85236,754,0,0,0],[85236,754,0,0,0],[85236,754,0,0,0],[85239,755,0,0,0],[85239,755,0,0,0],[85239,755,0,0,0],[85239,755,0,0,0],[85240,756,0,0,0],[85240,756,0,0,0],[85240,756,0,0,0],[85241,757,1,0,0],[85241,757,0,0,0],[85241,757,0,0,0],[85241,757,1,0,0],[85242,758,0,0,0],[85243,759,0,0,0],[85243,759,0,0,0],[85244,760,1,0,0],[85244,760,0,0,0],[85244,760,0,0,0],[85244,760,0,0,0],[85245,761,0,0,0],[85245,761,1,0,0],[85245,761,0,0,0],[85246,762,0,0,0],[85246,762,0,0,0],[85246,762,0,0,0],[85246,762,0,0,0],[85247,763,0,0,0],[85247,763,0,0,0],[85247,763,0,0,0],[85247,763,0,0,0],[85249,764,0,0,0],[85249,764,0,0,0],[85249,764,0,0,0],[85249,764,0,0,0],[85250,765,0,1,0],[85250,765,0,1,0],[85250,765,0,1,0],[85250,765,0,1,0],[85252,766,0,1,1],[85252,766,0,1,1],[85252,766,0,1,1],[85252,766,0,1,1],[85253,767,0,0,0],[85253,767,0,0,0],[85253,767,0,0,0],[85253,767,0,0,0],[85258,768,0,0,0],[85258,768,1,0,0],[85258,768,0,0,0],[85258,768,1,0,0],[85259,769,0,0,1],[85259,769,0,0,1],[85261,770,1,0,0],[85261,770,0,0,0],[85261,770,0,0,0],[85261,770,0,0,0],[85262,771,0,0,0],[85262,771,0,0,0],[85262,771,0,0,0],[85262,771,0,0,0],[85264,772,0,0,0],[85265,773,0,0,0],[85265,773,0,0,0],[85265,773,0,0,0],[85265,773,0,0,0],[85269,774,1,0,0],[85269,774,1,0,0],[85270,775,0,0,0],[85270,775,0,0,0],[85270,775,0,0,0],[85270,775,0,0,0],[85276,776,0,1,1],[85277,777,0,0,0],[85277,777,1,0,0],[85277,777,1,0,0],[85277,777,0,0,0],[85278,778,0,1,0],[85278,778,0,1,0],[85278,778,0,1,0],[85278,778,0,1,0],[85279,779,0,0,0],[85279,779,0,0,0],[85279,779,0,0,0],[85279,779,0,0,0],[85282,780,1,0,0],[85282,780,1,0,0],[85282,780,0,0,0],[85282,780,0,0,0],[85285,781,1,0,0],[85285,781,0,0,0],[85285,781,1,0,0],[85285,781,0,0,0],[85286,782,1,0,1],[85286,782,0,0,1],[85286,782,1,0,1],[85286,782,0,0,1],[85287,783,1,0,0],[85287,783,0,0,0],[85287,783,0,0,0],[85288,784,1,0,1],[85288,784,0,0,1],[85288,784,1,0,1],[85288,784,0,0,1],[85293,785,0,0,0],[85293,785,1,0,0],[85293,785,0,0,0],[85293,785,1,0,0],[85296,786,0,0,0],[85296,786,0,0,0],[85296,786,0,0,0],[85296,786,0,0,0],[85299,787,0,0,0],[85299,787,0,0,0],[85299,787,0,0,0],[85299,787,1,0,0],[85301,788,0,0,0],[85301,788,0,0,0],[85301,788,0,0,0],[85301,788,0,0,0],[85305,789,1,0,0],[85305,789,1,0,0],[85305,789,0,0,0],[85305,789,0,0,0],[85306,790,1,0,0],[85306,790,0,0,0],[85308,791,1,0,0],[85308,791,0,0,0],[85308,791,0,0,0],[85308,791,0,0,0],[85312,792,0,0,0],[85312,792,0,0,0],[85312,792,0,0,0],[85312,792,0,0,0],[85313,793,0,0,0],[85313,793,0,0,0],[85313,793,0,0,0],[85315,794,0,0,0],[85315,794,0,0,0],[85315,794,0,0,0],[85315,794,0,0,0],[85316,795,0,0,0],[85316,795,0,0,0],[85316,795,0,0,0],[85316,795,0,0,0],[85317,796,0,0,0],[85321,797,0,0,0],[85321,797,0,0,0],[85323,798,0,0,0],[85326,799,1,0,0],[85326,799,0,0,0],[85326,799,0,0,0],[85326,799,0,0,0],[85327,800,0,1,0],[85327,800,0,1,0],[85327,800,0,1,0],[85327,800,0,1,0],[85328,801,0,0,1],[85328,801,0,0,1],[85328,801,0,0,1],[85328,801,0,0,1],[85329,802,0,0,0],[85329,802,0,0,0],[85329,802,0,0,0],[85329,802,0,0,0],[85331,803,1,0,0],[85331,803,0,0,0],[85331,803,0,0,0],[85331,803,0,0,0],[85332,804,0,0,0],[85332,804,0,0,0],[85334,805,0,1,1],[85334,805,1,1,1],[85334,805,1,1,1],[85334,805,1,1,1],[85335,806,0,0,1],[85335,806,0,0,1],[85335,806,0,0,1],[85336,807,1,0,1],[85336,807,0,0,1],[85337,808,0,0,1],[85337,808,0,0,1],[85337,808,1,0,1],[85337,808,0,0,1],[85338,809,0,0,0],[85338,809,0,0,0],[85338,809,0,0,0],[85338,809,0,0,0],[85339,810,0,0,1],[85340,811,0,0,1],[85340,811,0,0,1],[85340,811,0,0,1],[85340,811,0,0,1],[85341,812,0,1,0],[85341,812,0,1,0],[85341,812,0,1,0],[85341,812,0,1,0],[85343,813,1,0,0],[85343,813,0,0,0],[85343,813,0,0,0],[85343,813,0,0,0],[85345,814,0,0,0],[85345,814,1,0,0],[85349,815,0,1,0],[85349,815,0,1,0],[85349,815,0,1,0],[9979,1,1,1,1],[9979,1,0,1,1],[9979,1,0,1,1],[9979,1,0,1,1]],"linked_persons":[5,10,11,19,22,23,29,32,38,39,48,50,54,55,57,61,68,69,70,78,85,88,110,114,123,124,127,128,137,143,144,152,158,160,173,174,175,177,182,183,189,191,192,193,194,196,202,204,218,233,239,242,248,251,254,271,277,280,281,282,288,294,300,302,307,310,311,315,331],"n_persons":816}</script>
+<script id="linkdata" type="application/json">{"note":"Patient ID -> person (IDs linked via 'Additional ID', union-find). Derived from the public CirCor training_data.csv (ODC-By 1.0).","patient_to_person":{"2530":2530,"9979":9979,"9983":9983,"13918":13918,"14241":14241,"14998":14998,"23625":23625,"24160":24160,"29045":29045,"29378":29378,"31737":31737,"33151":33151,"36327":36327,"38337":38337,"39043":39043,"39403":39403,"39456":39456,"40058":40058,"40798":40798,"40840":40840,"43852":43852,"44514":44514,"45843":45843,"46065":46065,"46532":46532,"46579":46579,"46778":46778,"47002":47002,"49558":49558,"49561":49561,"49562":49562,"49568":49568,"49572":49572,"49574":49574,"49577":49577,"49585":49585,"49595":49595,"49598":49598,"49607":49607,"49610":49610,"49618":49618,"49622":38337,"49627":49627,"49628":49628,"49630":36327,"49631":49631,"49638":49638,"49641":49641,"49653":49653,"49659":49659,"49661":49661,"49669":49669,"49678":49678,"49683":49683,"49687":49687,"49691":49691,"49704":49704,"49712":49712,"49719":49719,"49729":49729,"49735":49735,"49745":49745,"49748":49748,"49751":49751,"49754":46778,"49761":46579,"49776":49776,"49808":49808,"49821":45843,"49823":49823,"49824":49824,"49829":49829,"49832":49832,"49838":49838,"49839":49839,"49842":49842,"49850":49850,"49853":49853,"49854":49854,"49873":49873,"49876":49876,"49896":49896,"49897":49897,"49900":49900,"49930":49930,"49931":49931,"49946":49946,"49952":49952,"49959":49959,"49960":49960,"49963":49963,"49966":49966,"49968":49968,"49969":49969,"49970":49970,"49974":49974,"49978":49978,"49979":49979,"49980":49980,"49983":49983,"49986":49986,"49987":49987,"49988":49988,"49989":49989,"49990":49990,"49993":49993,"49994":49994,"49995":49995,"49998":49998,"49999":49999,"50001":50001,"50004":50004,"50005":50005,"50006":50006,"50007":50007,"50008":50008,"50009":50009,"50012":50012,"50014":50014,"50015":50015,"50017":50017,"50018":50018,"50023":50023,"50026":50026,"50027":50027,"50029":50029,"50030":50030,"50032":50032,"50034":50034,"50037":50037,"50043":50043,"50047":50047,"50048":50048,"50049":50049,"50053":50053,"50054":50054,"50056":50056,"50057":50057,"50061":50061,"50066":50066,"50067":50067,"50070":50070,"50072":50072,"50074":50074,"50075":50075,"50076":50076,"50077":50077,"50078":50078,"50079":50079,"50080":50080,"50085":50085,"50086":50086,"50089":50089,"50092":50092,"50094":50094,"50096":50096,"50099":50099,"50100":50100,"50103":50103,"50104":50104,"50105":50105,"50109":50109,"50111":50111,"50113":50113,"50115":50115,"50116":50116,"50117":50117,"50118":50118,"50119":50119,"50121":50121,"50122":50122,"50123":50123,"50125":50125,"50126":50126,"50127":50127,"50128":50128,"50129":50129,"50133":50133,"50136":50136,"50137":50137,"50138":50138,"50141":50141,"50142":50142,"50143":50143,"50145":50145,"50146":50146,"50149":50149,"50150":50150,"50151":50151,"50152":50152,"50153":50153,"50155":50155,"50159":50159,"50160":50160,"50161":50161,"50164":50164,"50165":50165,"50166":50166,"50168":50168,"50174":50174,"50204":50204,"50206":50206,"50207":50207,"50209":50209,"50210":50210,"50213":50213,"50214":50214,"50216":50216,"50217":50217,"50218":50218,"50219":50219,"50220":50220,"50221":50221,"50222":50222,"50225":50225,"50228":50228,"50229":50229,"50230":50230,"50231":50231,"50233":50233,"50238":50238,"50239":50239,"50241":50241,"50244":50244,"50247":50247,"50248":50248,"50249":50249,"50250":50250,"50251":50251,"50254":50254,"50255":50255,"50256":50256,"50258":50258,"50260":50260,"50261":50261,"50263":50263,"50264":50264,"50271":50271,"50272":50272,"50273":50273,"50275":50275,"50276":50276,"50277":50277,"50278":50278,"50280":50280,"50281":50281,"50284":50284,"50285":50285,"50289":50289,"50291":50291,"50295":50295,"50296":50296,"50297":50297,"50298":50298,"50299":50299,"50300":50300,"50303":50303,"50304":50304,"50306":50306,"50311":50311,"50312":50312,"50314":50314,"50316":50316,"50317":50317,"50318":50318,"50319":50319,"50321":50321,"50323":50323,"50325":50325,"50326":50326,"50327":50327,"50330":50330,"50331":50331,"50332":50332,"50334":50334,"50335":50335,"50336":50336,"50337":50337,"50339":50339,"50341":50341,"50342":50342,"50343":50343,"50345":50345,"50348":50348,"50349":50349,"50350":50350,"50352":50352,"50354":50354,"50359":50359,"50375":50375,"50379":23625,"50384":50384,"50385":50385,"50386":50386,"50388":50388,"50391":50391,"50393":50393,"50619":50619,"50620":50620,"50621":50621,"50624":50624,"50625":50625,"50626":50626,"50628":50628,"50629":50629,"50631":50631,"50635":50635,"50636":50636,"50639":50639,"50640":50640,"50641":50641,"50643":50643,"50644":50644,"50645":50645,"50646":50646,"50647":50647,"50649":50649,"50652":50652,"50654":50654,"50655":50655,"50656":50656,"50657":50657,"50658":50658,"50659":50659,"50661":50661,"50664":50664,"50665":50665,"50667":50667,"50668":50668,"50669":50669,"50671":50671,"50673":50673,"50676":50676,"50677":50677,"50678":50678,"50680":50680,"50685":50685,"50687":50687,"50688":50688,"50689":50689,"50690":50690,"50691":50691,"50693":50693,"50699":50699,"50704":50704,"50707":50707,"50708":50708,"50713":50713,"50715":50715,"50720":50720,"50721":50721,"50722":50722,"50723":50723,"50725":50725,"50727":50727,"50729":50729,"50731":50731,"50732":50732,"50734":50734,"50735":50735,"50736":50736,"50737":50737,"50738":50738,"50739":50739,"50740":50740,"50742":50742,"50743":50743,"50744":50744,"50746":50746,"50747":50747,"50748":50748,"50749":50749,"50751":50751,"50752":50752,"50753":50753,"50754":50754,"50756":50756,"50757":50757,"50758":50758,"50762":50762,"50763":50763,"50766":50766,"50768":50768,"50770":50770,"50771":50771,"50772":50772,"50773":50773,"50774":50774,"50776":50776,"50781":50781,"50782":50782,"50784":50784,"50787":50787,"50788":50788,"50789":50789,"50790":50790,"50793":50793,"50795":50795,"50796":50796,"50797":50797,"50798":50798,"50800":50800,"50802":50802,"50803":50803,"50805":50805,"50807":50807,"50812":50812,"50815":50815,"50818":50818,"50819":50819,"50820":50820,"50822":50822,"50826":50826,"50829":50829,"51064":51064,"51331":51331,"55945":55945,"57700":57700,"57706":57706,"59536":59536,"61117":61117,"61610":61610,"63456":63456,"63581":50624,"64256":64256,"64715":64715,"68175":49751,"68182":49776,"68186":68186,"68194":49897,"68204":49963,"68213":49986,"68219":49896,"68222":49979,"68255":68255,"68260":50023,"68269":68269,"68279":50030,"68292":68292,"68298":50066,"68303":50054,"68306":50056,"68316":68316,"68318":50067,"68327":68327,"68330":50080,"68337":50127,"68347":68347,"68359":50125,"68363":68363,"68368":50096,"68374":68374,"68377":50115,"68379":50099,"68394":50155,"68395":50151,"68404":50165,"68406":50166,"68407":50152,"68412":68412,"68413":68413,"68419":68419,"68423":68423,"68425":50150,"68427":68427,"68431":68431,"68432":68432,"68435":68435,"68436":68436,"68444":68444,"68449":68449,"68456":50220,"68460":50218,"68465":50216,"68470":50213,"68477":50230,"68478":68478,"68482":68482,"68484":50214,"68487":50233,"68498":50261,"68504":68504,"68532":50303,"68545":50312,"68556":50321,"68560":50209,"68567":50291,"68576":50332,"68582":50326,"68624":68624,"68632":50384,"68646":68646,"68659":68659,"68660":68660,"68682":68682,"68698":68698,"68702":68702,"68705":68705,"68708":68708,"68711":68711,"68737":68737,"68738":68738,"68740":68740,"68741":68741,"68752":68752,"68755":68755,"68756":68756,"68757":68757,"68796":68796,"68827":68827,"68831":68831,"68849":50619,"68857":50625,"68861":68861,"68864":50628,"68874":50643,"68886":50659,"68887":68887,"68888":50652,"68895":50664,"68901":50671,"68908":50678,"68909":50677,"68952":50727,"69060":49558,"69066":69066,"69067":69067,"69068":49574,"69079":49595,"69093":69093,"69095":49641,"69096":49638,"69106":69106,"69112":69112,"69120":49712,"69125":49729,"69129":69129,"69141":69141,"69144":69144,"69147":49823,"69152":69152,"69155":49838,"69159":69159,"69161":69161,"69174":69174,"69176":49876,"69188":69188,"70280":70280,"72283":72283,"72288":72288,"73316":73316,"73497":73497,"74417":74417,"74420":74420,"75440":75440,"76240":76240,"76758":76758,"77373":77373,"78280":78280,"78582":78582,"78592":78592,"80348":80348,"81035":81035,"81297":81297,"81501":81501,"81638":81638,"82275":82275,"83094":83094,"84687":84687,"84688":84688,"84689":84689,"84690":84690,"84692":84692,"84693":84693,"84695":84695,"84696":84696,"84697":84697,"84699":84699,"84702":84702,"84704":84704,"84706":84706,"84708":84708,"84709":84709,"84710":84710,"84711":84711,"84713":84713,"84714":84714,"84716":84716,"84718":84718,"84720":84720,"84721":84721,"84724":84724,"84725":84725,"84727":84727,"84730":84730,"84731":84731,"84732":84732,"84733":84733,"84734":84734,"84735":84735,"84736":84736,"84738":84738,"84740":84740,"84742":84742,"84743":84743,"84746":84746,"84747":84747,"84749":84749,"84750":84750,"84751":84751,"84753":84753,"84754":84754,"84755":84755,"84758":84758,"84760":84760,"84761":84761,"84762":84762,"84764":84764,"84765":84765,"84768":84768,"84769":84769,"84775":84775,"84776":84776,"84778":84778,"84779":84779,"84780":84780,"84784":84784,"84785":84785,"84786":84786,"84790":84790,"84793":84793,"84796":84796,"84798":84798,"84799":84799,"84802":84802,"84803":84803,"84804":84804,"84805":84805,"84807":84807,"84808":84808,"84809":84809,"84813":84813,"84814":84814,"84815":84815,"84822":84822,"84823":84823,"84824":84824,"84826":84826,"84829":84829,"84831":84831,"84834":84834,"84835":84835,"84837":84837,"84838":84838,"84839":84839,"84840":84840,"84851":84851,"84852":84852,"84853":84853,"84854":84854,"84855":84855,"84856":84856,"84857":84857,"84859":84859,"84861":84861,"84863":84863,"84864":84864,"84865":84865,"84866":84866,"84868":84868,"84870":84870,"84874":84874,"84875":84875,"84876":84876,"84877":84877,"84878":84878,"84879":84879,"84881":84881,"84882":84882,"84883":84883,"84884":84884,"84885":84885,"84886":84886,"84887":84887,"84890":84890,"84892":84892,"84893":84893,"84894":84894,"84896":84896,"84900":84900,"84912":84912,"84917":84917,"84918":84918,"84919":84919,"84920":84920,"84921":84921,"84922":84922,"84923":84923,"84928":84928,"84930":84930,"84931":84931,"84933":84933,"84934":84934,"84935":84935,"84936":84936,"84937":84937,"84939":84939,"84942":84942,"84945":84945,"84946":84946,"84947":84947,"84949":84949,"84950":84950,"84952":84952,"84957":84957,"84960":84960,"84961":84961,"84962":84962,"84965":84965,"84966":84966,"84969":84969,"84970":84970,"84971":84971,"84973":84973,"84974":84974,"84976":84976,"84977":84977,"84978":84978,"84982":84982,"84983":84983,"84984":84984,"84985":84985,"84986":84986,"84987":84987,"84988":84988,"84990":84990,"84991":84991,"84992":84992,"84993":84993,"84994":84994,"84995":84995,"84996":84996,"85000":85000,"85002":85002,"85004":85004,"85010":85010,"85011":85011,"85012":85012,"85018":85018,"85019":85019,"85020":85020,"85023":85023,"85024":85024,"85026":85026,"85027":85027,"85028":85028,"85029":85029,"85030":85030,"85031":85031,"85033":85033,"85034":85034,"85035":85035,"85036":85036,"85037":85037,"85038":85038,"85042":85042,"85043":85043,"85044":85044,"85046":85046,"85048":85048,"85052":85052,"85053":85053,"85055":85055,"85057":85057,"85062":85062,"85063":85063,"85064":85064,"85066":85066,"85069":85069,"85075":85075,"85076":85076,"85077":85077,"85079":85079,"85080":85080,"85081":85081,"85084":85084,"85086":85086,"85087":85087,"85090":85090,"85091":85091,"85093":85093,"85094":85094,"85096":85096,"85099":85099,"85100":85100,"85102":85102,"85103":85103,"85105":85105,"85108":85108,"85109":85109,"85110":85110,"85112":85112,"85113":85113,"85114":85114,"85115":85115,"85116":85116,"85118":85118,"85119":85119,"85121":85121,"85122":85122,"85123":85123,"85124":85124,"85127":85127,"85128":85128,"85131":85131,"85132":85132,"85133":85133,"85134":85134,"85135":85135,"85136":85136,"85139":85139,"85140":85140,"85143":85143,"85144":85144,"85145":85145,"85147":85147,"85148":85148,"85150":85150,"85151":85151,"85152":85152,"85153":85153,"85154":85154,"85155":85155,"85157":85157,"85159":85159,"85161":85161,"85162":85162,"85163":85163,"85164":85164,"85165":85165,"85166":85166,"85167":85167,"85168":85168,"85169":85169,"85172":85172,"85174":85174,"85175":85175,"85176":85176,"85180":85180,"85181":85181,"85182":85182,"85184":85184,"85186":85186,"85192":85192,"85196":85196,"85197":85197,"85198":85198,"85199":85199,"85202":85202,"85203":85203,"85207":85207,"85210":85210,"85212":85212,"85213":85213,"85214":85214,"85216":85216,"85217":85217,"85219":85219,"85222":85222,"85225":85225,"85226":85226,"85227":85227,"85229":85229,"85230":85230,"85234":50688,"85235":85235,"85236":85236,"85239":85239,"85240":85240,"85241":85241,"85242":85242,"85243":85243,"85244":85244,"85245":85245,"85246":85246,"85247":85247,"85249":85249,"85250":85250,"85252":85252,"85253":85253,"85258":85258,"85259":85259,"85261":85261,"85262":85262,"85264":85264,"85265":85265,"85269":85269,"85270":85270,"85276":85276,"85277":85277,"85278":85278,"85279":85279,"85282":85282,"85285":85285,"85286":85286,"85287":85287,"85288":85288,"85293":85293,"85294":85294,"85296":85296,"85299":85299,"85300":85300,"85301":85301,"85305":85305,"85306":85306,"85308":85308,"85312":85312,"85313":85313,"85315":85315,"85316":85316,"85317":85317,"85319":85319,"85321":85321,"85322":85322,"85323":85323,"85326":85326,"85327":85327,"85328":85328,"85329":85329,"85331":85331,"85332":85332,"85334":85334,"85335":85335,"85336":85336,"85337":85337,"85338":85338,"85339":85339,"85340":85340,"85341":85341,"85343":85343,"85345":85345,"85349":85349}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
+const S=JSON.parse(document.getElementById('scenedata').textContent);
+const LK=JSON.parse(document.getElementById('linkdata').textContent).patient_to_person;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=(x,d=3)=>x.toFixed(d), $=id=>document.getElementById(id);
 const MODELS=Object.keys(D.summary); let cur=MODELS[0], met='auroc_recording';
+
+/* ---------- 3D scene ---------- */
+const SPLITS={A:{col:2,name:'random recordings'},B:{col:3,name:'patient ID'},C:{col:4,name:'person'}};
+let sceneSplit='A';
+const NP=S.n_persons, rows=S.rows;
+const cnt={}; // cnt[k][p]=[train,test]
+const pidSets={}; // per split, per person: pids on train / test
+for(const k of 'ABC'){const c=Array.from({length:NP},()=>[0,0]),ps=Array.from({length:NP},()=>[new Set(),new Set()]);
+  for(const r of rows){const s=r[SPLITS[k].col];c[r[1]][s]++;ps[r[1]][s].add(r[0])}cnt[k]=c;pidSets[k]=ps}
+function sceneStats(k){let both=0,hidden=0,tr=0,te=0;
+  for(let p=0;p<NP;p++){const c=cnt[k][p];if(c[0])tr++;if(c[1])te++;
+    if(c[0]&&c[1]){both++;let direct=false;for(const id of pidSets[k][p][0])if(pidSets[k][p][1].has(id))direct=true;if(!direct)hidden++}}
+  return{both,hidden,tr,te}}
+const stats={A:sceneStats('A'),B:sceneStats('B'),C:sceneStats('C')};
+let bigShown=0;
+function setHud(k){
+  const st=stats[k];
+  $('nL').textContent=st.tr+' people';$('nR').textContent=st.te+' people';
+  const lab={A:`people appear on both sides. Same person, different recordings: the model can recognise the person instead of the sound.`,
+             B:`people still appear on both sides, though no patient ID does. They were recorded under two IDs, so an ID-only check says the split is clean.`,
+             C:`people appear on both sides. This is the honest split StethAudit uses as the baseline.`}[k];
+  $('bigL').textContent=lab;
+  const to=st.both,from=bigShown,t0=performance.now();
+  if(reduce){$('bigN').textContent=to;bigShown=to;return}
+  (function f(t){const q=Math.min(1,(t-t0)/900),e=1-Math.pow(1-q,3);bigShown=Math.round(from+(to-from)*e);$('bigN').textContent=bigShown;if(q<1)requestAnimationFrame(f)})(t0);
+}
+$('splitBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;sceneSplit=b.dataset.k;[...$('splitBtns').children].forEach(x=>x.setAttribute('aria-pressed',x===b));setHud(sceneSplit);if(sceneApi)sceneApi.set(sceneSplit)};
+let sceneApi=null;
+function initScene(){
+  const host=$('scene');
+  if(!window.THREE){$('noGL').style.display='block';return}
+  let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('noGL').style.display='block';return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0a1128,0.0085);
+  const camera=new THREE.PerspectiveCamera(40,1,.1,500);
+  scene.add(new THREE.AmbientLight(0x8fa2ff,.75));
+  const key=new THREE.DirectionalLight(0xffffff,.95);key.position.set(30,60,40);scene.add(key);
+  const pl=new THREE.PointLight(0x3b6cff,1.6,160);pl.position.set(-48,22,10);scene.add(pl);
+  const pr=new THREE.PointLight(0x12d6c4,1.6,160);pr.position.set(48,22,10);scene.add(pr);
+  const pc=new THREE.PointLight(0xff5b4d,1.1,120);pc.position.set(0,34,-20);scene.add(pc);
+  const world=new THREE.Group();scene.add(world);
+  const R=27,GAP=36;
+  const COLS={L:0x3b6cff,T:0x12d6c4};
+  function island(x,col){
+    const g=new THREE.Group();g.position.x=x;
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(R+5,R+6.2,1.6,96),new THREE.MeshStandardMaterial({color:0x16246a,metalness:.55,roughness:.28,transparent:true,opacity:.62}));disc.position.y=-1.2;g.add(disc);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(R+5.1,.22,12,128),new THREE.MeshBasicMaterial({color:col}));rim.rotation.x=Math.PI/2;rim.position.y=-.35;g.add(rim);
+    for(const rr of [R*.33,R*.66]){const ring=new THREE.Mesh(new THREE.TorusGeometry(rr,.05,8,96),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=-.3;g.add(ring)}
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(R+14,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.12,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.y=-2.6;g.add(glow);
+    world.add(g);return g}
+  island(-GAP,COLS.L);island(GAP,COLS.T);
+  // instances: person p on side s => index p*2+s
+  const N=NP*2,geo=new THREE.SphereGeometry(1,20,14);
+  const mat=new THREE.MeshStandardMaterial({metalness:.15,roughness:.28,emissive:0xffffff,emissiveIntensity:.0});
+  const orbs=new THREE.InstancedMesh(geo,mat,N);orbs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  orbs.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(N*3),3);world.add(orbs);
+  const cur={x:new Float32Array(N),z:new Float32Array(N),s:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N)};
+  const tgt={x:new Float32Array(N),z:new Float32Array(N),s:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N)};
+  const ph=new Float32Array(N);for(let i=0;i<N;i++)ph[i]=Math.random()*6.28;
+  const cL=new THREE.Color(0x6f93ff),cT=new THREE.Color(0x12d6c4),cX=new THREE.Color(0xff5b4d),cH=new THREE.Color(0xffc02e);
+  const rank=[new Int32Array(NP),new Int32Array(NP)],active=new Uint8Array(N),leak=new Uint8Array(NP),hid=new Uint8Array(NP);
+  function setTargets(k){
+    const c=cnt[k];let n=[0,0];
+    for(let p=0;p<NP;p++)for(let s=0;s<2;s++)if(c[p][s]){rank[s][p]=n[s]++}
+    const gold=2.399963;
+    for(let p=0;p<NP;p++){
+      const both=c[p][0]&&c[p][1];leak[p]=both?1:0;
+      let direct=false;if(both){for(const id of pidSets[k][p][0])if(pidSets[k][p][1].has(id))direct=true}
+      hid[p]=both&&!direct?1:0;
+      for(let s=0;s<2;s++){const i=p*2+s,on=c[p][s]>0;active[i]=on?1:0;
+        if(on){const m=n[s],cs=Math.min(1.75,Math.max(.95,(R-1.5)/Math.sqrt(m))),j=rank[s][p],rad=cs*Math.sqrt(j+.5),a=j*gold;
+          tgt.x[i]=(s?GAP:-GAP)+Math.cos(a)*rad;tgt.z[i]=Math.sin(a)*rad;tgt.s[i]=.3+.1*Math.sqrt(c[p][s]);
+          const col=both?(hid[p]?cH:cX):(s?cT:cL);tgt.r[i]=col.r;tgt.g[i]=col.g;tgt.b[i]=col.b}
+        else{tgt.s[i]=0;tgt.x[i]=(s?GAP:-GAP);tgt.z[i]=0;const col=s?cT:cL;tgt.r[i]=col.r;tgt.g[i]=col.g;tgt.b[i]=col.b}}}
+    leakList=[];for(let p=0;p<NP;p++)if(leak[p])leakList.push(p);
+  }
+  let leakList=[];
+  // threads between twin orbs
+  const SEG=16,MAXT=NP;
+  const tPos=new Float32Array(MAXT*SEG*2*3),tCol=new Float32Array(MAXT*SEG*2*3);
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tPos,3).setUsage(THREE.DynamicDrawUsage));tg.setAttribute('color',new THREE.BufferAttribute(tCol,3).setUsage(THREE.DynamicDrawUsage));
+  const threads=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));threads.frustumCulled=false;world.add(threads);
+  // stardust
+  const PN=700,pp=new Float32Array(PN*3),pcl=new Float32Array(PN*3);
+  for(let i=0;i<PN;i++){pp[i*3]=(Math.random()-.5)*260;pp[i*3+1]=(Math.random()-.2)*90;pp[i*3+2]=(Math.random()-.5)*160-20;const c=[cL,cT,cH,new THREE.Color(0x8a6bff)][i%4];pcl[i*3]=c.r;pcl[i*3+1]=c.g;pcl[i*3+2]=c.b}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pcl,3));
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({size:.9,vertexColors:true,transparent:true,opacity:.7,sizeAttenuation:true,depthWrite:false}));scene.add(dust);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(),PS=new THREE.Vector3(),COL=new THREE.Color();
+  // camera rig
+  let yaw=0,pitch=.0,vy=0,drag=false,lx=0,ly=0,tYaw=0,tPitch=0,idle=0,mx=0,my=0;
+  const el=renderer.domElement;
+  el.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5;if(drag){tYaw+=(e.clientX-lx)*.006;tPitch=Math.max(-.35,Math.min(.5,tPitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;idle=0}});
+  el.addEventListener('pointerup',()=>drag=false);el.addEventListener('pointercancel',()=>drag=false);
+  function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  addEventListener('resize',resize);resize();
+  let last=performance.now(),time=0,vis=true;
+  new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(host);
+  function frame(now){
+    requestAnimationFrame(frame);if(!vis)return;
+    const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;idle+=dt;
+    const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*5);
+    if(!drag&&!reduce&&idle>2)tYaw=Math.sin(time*.18)*.26;
+    yaw+=(tYaw+mx*.18-yaw)*k2;pitch+=(tPitch+.1-my*.08-pitch)*k2;
+    const asp=host.clientWidth/host.clientHeight,portrait=asp<1.05,E=(portrait?1.0:.42)+pitch*.5,dist=portrait?195:Math.max(84,126/(0.728*asp)),yw=yaw+(portrait?Math.PI/2:0);
+    camera.position.set(Math.sin(yw)*dist*Math.cos(E),dist*Math.sin(E),Math.cos(yw)*dist*Math.cos(E));camera.lookAt(0,portrait?0:5,0);
+    for(let i=0;i<N;i++){
+      cur.x[i]+=(tgt.x[i]-cur.x[i])*k;cur.z[i]+=(tgt.z[i]-cur.z[i])*k;cur.s[i]+=(tgt.s[i]-cur.s[i])*k;
+      cur.r[i]+=(tgt.r[i]-cur.r[i])*k;cur.g[i]+=(tgt.g[i]-cur.g[i])*k;cur.b[i]+=(tgt.b[i]-cur.b[i])*k;
+      const y=.55+(reduce?0:Math.sin(time*1.1+ph[i])*.28);
+      PS.set(cur.x[i],y,cur.z[i]);SC.set(cur.s[i],cur.s[i],cur.s[i]);M.compose(PS,Q,SC);orbs.setMatrixAt(i,M);
+      orbs.instanceColor.setXYZ(i,cur.r[i],cur.g[i],cur.b[i]);
+    }
+    orbs.instanceMatrix.needsUpdate=true;orbs.instanceColor.needsUpdate=true;
+    // threads
+    let v=0;
+    for(const p of leakList){const a=p*2,b=p*2+1,ax=cur.x[a],az=cur.z[a],bx=cur.x[b],bz=cur.z[b],d=Math.hypot(bx-ax,bz-az),h=6+d*.2,hidden=hid[p];
+      const cr=hidden?1:1,cg=hidden?.75:.36,cb=hidden?.18:.3;
+      let px=ax,py=.6,pz=az;
+      for(let s=1;s<=SEG;s++){const u=s/SEG,x=ax+(bx-ax)*u,z=az+(bz-az)*u,y=.6+Math.sin(u*Math.PI)*h;
+        tPos[v*3]=px;tPos[v*3+1]=py;tPos[v*3+2]=pz;tCol[v*3]=cr;tCol[v*3+1]=cg;tCol[v*3+2]=cb;v++;
+        tPos[v*3]=x;tPos[v*3+1]=y;tPos[v*3+2]=z;tCol[v*3]=cr;tCol[v*3+1]=cg;tCol[v*3+2]=cb;v++;px=x;py=y;pz=z}}
+    tg.setDrawRange(0,v);tg.attributes.position.needsUpdate=true;tg.attributes.color.needsUpdate=true;
+    dust.rotation.y=time*.01;
+    renderer.render(scene,camera);
+  }
+  setTargets(sceneSplit);
+  // start collapsed so the first view builds up
+  for(let i=0;i<N;i++){cur.x[i]=tgt.x[i];cur.z[i]=tgt.z[i];cur.s[i]=reduce?tgt.s[i]:0;cur.r[i]=tgt.r[i];cur.g[i]=tgt.g[i];cur.b[i]=tgt.b[i]}
+  requestAnimationFrame(frame);
+  sceneApi={set:k=>{setTargets(k)}};
+}
+
+/* ---------- split auditor ---------- */
+const csvOf=col=>'patient_id,split\n'+rows.map(r=>r[0]+','+(r[col]?'test':'train')).join('\n');
+let lastReport=null;
+function parseCsv(t){
+  const lines=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return null;
+  const cells=lines.map(l=>l.split(/[,;\t]/).map(c=>c.trim().replace(/^"|"$/g,'')));
+  const head=cells[0].map(c=>c.toLowerCase());let idc=-1,spc=-1,start=0;
+  const isNum=x=>/^\d+(\.0+)?$/.test(x);
+  if(!isNum(cells[0][0])||cells[0].length>1&&!isNum(cells[0][0])){
+    idc=head.findIndex(h=>/^(patient[ _]?id|pid|patient|subject|person|id)$/.test(h));
+    spc=head.findIndex(h=>/^(split|set|fold|subset|partition|group)$/.test(h));start=1}
+  if(idc<0||spc<0){if(cells[0].length>=2&&start===0){idc=0;spc=1}else if(start===1&&cells[0].length>=2){idc=0;spc=1}else return null}
+  return cells.slice(start).filter(c=>c.length>Math.max(idc,spc)).map(c=>[c[idc],c[spc]]);
+}
+function auditRows(pairs){
+  const TR=new Set(['train','training','tr','0']),TE=new Set(['test','testing','te','val','valid','validation','1']);
+  const sides=new Map(),persons=new Map();let rowsN=0,testRows=[],unknown=new Set();
+  for(const [a,b] of pairs){const id=parseInt(a,10);if(!Number.isFinite(id))continue;const sl=String(b).toLowerCase();const s=TR.has(sl)?0:TE.has(sl)?1:-1;if(s<0)continue;
+    rowsN++;const person=LK[id]!==undefined?LK[id]:id;if(LK[id]===undefined)unknown.add(id);
+    if(!sides.has(id))sides.set(id,[false,false]);sides.get(id)[s]=true;persons.set(id,person);if(s===1)testRows.push(person)}
+  const byPerson=new Map();for(const [id,p] of persons){if(!byPerson.has(p))byPerson.set(p,[false,false,false]);const sd=sides.get(id);if(sd[0])byPerson.get(p)[0]=true;if(sd[1])byPerson.get(p)[1]=true;if(sd[0]&&sd[1])byPerson.get(p)[2]=true}
+  let bothIds=0,bothPeople=0,hidden=0;const leaking=new Set();
+  for(const [id,sd] of sides)if(sd[0]&&sd[1])bothIds++;
+  for(const [p,v] of byPerson)if(v[0]&&v[1]){bothPeople++;leaking.add(p);if(!v[2])hidden++}
+  return{rows:rowsN,patient_ids:sides.size,persons:byPerson.size,patient_ids_on_both_sides:bothIds,persons_on_both_sides:bothPeople,hidden_person_leaks:hidden,
+    test_rows_from_leaking_persons:testRows.filter(p=>leaking.has(p)).length,test_rows:testRows.length,unknown_ids:unknown.size,clean:bothPeople===0};
+}
+function showAudit(r){
+  lastReport=r;$('dlAudit').disabled=false;
+  const pct=r.test_rows?Math.round(100*r.test_rows_from_leaking_persons/r.test_rows):0;
+  const cls=n=>n===0?'good':'bad';
+  $('auditStats').innerHTML=
+    `<div class="stat ${cls(r.patient_ids_on_both_sides)}"><b>${r.patient_ids_on_both_sides}</b><span>patient IDs on both sides</span></div>`+
+    `<div class="stat ${cls(r.persons_on_both_sides)}"><b>${r.persons_on_both_sides}</b><span>people on both sides</span></div>`+
+    `<div class="stat ${r.hidden_person_leaks?'warn':'good'}"><b>${r.hidden_person_leaks}</b><span>hidden leaks (one person, two IDs)</span></div>`+
+    `<div class="stat ${pct?'bad':'good'}"><b>${pct}%</b><span>of test rows come from a person also in training</span></div>`;
+  const g=MODELS.map(m=>D.summary[m]['gap_auroc_recording'].mean),lo=Math.min(...g),hi=Math.max(...g);
+  let msg;
+  if(r.clean)msg=`No person appears on both sides across ${r.persons} people and ${r.rows.toLocaleString()} rows. This check cannot see other leaks such as duplicate recordings or shared recording conditions.`;
+  else msg=`${r.persons_on_both_sides} of ${r.persons} people sit on both sides${r.hidden_person_leaks?`, and ${r.hidden_person_leaks} of those would pass an ID-only check`:''}. On this dataset, a random recording split scored +${fmt(lo)} to +${fmt(hi)} AUROC higher per recording than a person split across four models (20 seeds). Your model may differ: regroup by person and re-run.`;
+  if(r.unknown_ids)msg+=` ${r.unknown_ids} IDs are not in the public CirCor training set and were treated as separate people.`;
+  const v=$('auditVerdict');v.hidden=false;v.textContent=msg;v.style.background=r.clean?'#e6fbf8':'#fff1ef';v.style.borderColor=r.clean?'#a8efe7':'#ffc9c2';
+}
+function runAudit(){
+  const p=parseCsv($('csvText').value);
+  if(!p||!p.length){$('auditStats').innerHTML='';$('auditVerdict').hidden=false;$('auditVerdict').textContent='Could not read this. Use two columns: a patient ID and a split (train or test), one row per recording.';$('auditVerdict').style.background='#fff8e3';return}
+  showAudit(auditRows(p));
+}
+function buildAudit(){
+  $('runAudit').onclick=runAudit;
+  const ex=(col)=>()=>{$('csvText').value=csvOf(col);runAudit()};
+  $('exA').onclick=ex(2);$('exB').onclick=ex(3);$('exC').onclick=ex(4);
+  $('pickCsv').onclick=()=>$('csvFile').click();
+  $('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('csvText').value=await f.text();runAudit()};
+  const d=$('csvDrop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(f){$('csvText').value=await f.text();runAudit()}});
+  $('dlAudit').onclick=()=>{if(!lastReport)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));a.download='stethaudit_split_report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 /* ---------- dial ---------- */
 const MIN=0.5,MAX=0.9,CX=260,CY=268,R=206;
 const ang=v=>180-(v-MIN)/(MAX-MIN)*180, rad=a=>a*Math.PI/180;
@@ -213,24 +508,24 @@ function arc(a0,a1,r){const[p0x,p0y]=pt(a0,r),[p1x,p1y]=pt(a1,r);return `M${p0x}
 function buildDial(){
   let ticks='';
   for(let i=0;i<=40;i++){const v=MIN+i*0.01,a=ang(v),big=i%5===0,[x0,y0]=pt(a,R-(big?30:18)),[x1,y1]=pt(a,R-8);
-    ticks+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#14211f" stroke-width="${big?2.4:1}" opacity="${big?.9:.45}"/>`;
-    if(big){const[tx,ty]=pt(a,R-48);ticks+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="15" font-weight="600" fill="#41504d" font-family="Instrument Sans,system-ui">${v.toFixed(2).replace(/0$/,'')}</text>`}}
+    ticks+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0d1430" stroke-width="${big?2.4:1}" opacity="${big?.9:.4}"/>`;
+    if(big){const[tx,ty]=pt(a,R-48);ticks+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#46507a" font-family="Instrument Sans,system-ui">${v.toFixed(2).replace(/0$/,'')}</text>`}}
   $('dialWrap').innerHTML=`<svg viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg">
   <defs>
-   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cf9d"/><stop offset=".35" stop-color="#b08d57"/><stop offset=".7" stop-color="#7d6338"/><stop offset="1" stop-color="#d9bf86"/></linearGradient>
-   <radialGradient id="face" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f3ee"/><stop offset="1" stop-color="#dfe4de"/></radialGradient>
-   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-   <radialGradient id="hub" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#f4e4bd"/><stop offset=".5" stop-color="#b08d57"/><stop offset="1" stop-color="#5f4a28"/></radialGradient>
-   <filter id="ns" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="3.2" flood-color="#14211f" flood-opacity=".38"/></filter>
+   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".35" stop-color="#ffc02e"/><stop offset=".7" stop-color="#c98a00"/><stop offset="1" stop-color="#ffe08a"/></linearGradient>
+   <radialGradient id="face" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f5ff"/><stop offset="1" stop-color="#dbe5ff"/></radialGradient>
+   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <radialGradient id="hub" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff2bf"/><stop offset=".5" stop-color="#ffc02e"/><stop offset="1" stop-color="#8a5f00"/></radialGradient>
+   <filter id="ns" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="3.2" flood-color="#142057" flood-opacity=".4"/></filter>
   </defs>
   <path d="M${CX-R-26},${CY+22} A${R+26},${R+26} 0 0 1 ${CX+R+26},${CY+22} Z" fill="url(#brass)"/>
-  <path d="M${CX-R-14},${CY+14} A${R+14},${R+14} 0 0 1 ${CX+R+14},${CY+14} Z" fill="#33403d"/>
+  <path d="M${CX-R-14},${CY+14} A${R+14},${R+14} 0 0 1 ${CX+R+14},${CY+14} Z" fill="#142057"/>
   <path d="M${CX-R-8},${CY+8} A${R+8},${R+8} 0 0 1 ${CX+R+8},${CY+8} Z" fill="url(#face)"/>
   ${ticks}
-  <path id="gapArc" d="" fill="none" stroke="#b4472b" stroke-width="12" stroke-linecap="butt" opacity=".85"/>
-  <g id="needleA" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#b08d57" stroke="#7d6338" stroke-width="1"/></g>
-  <g id="needleC" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#0d5c58" stroke="#093f3c" stroke-width="1"/></g>
-  <circle cx="${CX}" cy="${CY}" r="19" fill="url(#hub)" stroke="#5f4a28" stroke-width="1.5"/><circle cx="${CX-5}" cy="${CY-6}" r="5" fill="#fff" opacity=".55"/>
+  <path id="gapArc" d="" fill="none" stroke="#ffc02e" stroke-width="12" stroke-linecap="butt" opacity=".95"/>
+  <g id="needleA" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#ff5b4d" stroke="#b4271c" stroke-width="1"/></g>
+  <g id="needleC" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#3b6cff" stroke="#1b3fb8" stroke-width="1"/></g>
+  <circle cx="${CX}" cy="${CY}" r="19" fill="url(#hub)" stroke="#8a5f00" stroke-width="1.5"/><circle cx="${CX-5}" cy="${CY-6}" r="5" fill="#fff" opacity=".6"/>
   <path d="M${CX-R-4},${CY+4} A${R+4},${R+4} 0 0 1 ${CX+R+4},${CY+4} L${CX+R-80},${CY-70} A${R-80},${R-80} 0 0 0 ${CX-R+80},${CY-70} Z" fill="url(#glass)" opacity=".55"/>
   </svg>`;
 }
@@ -245,8 +540,7 @@ function animateDial(a,c){
     const va=from.A+(a-from.A)*e+over,vc=from.C+(c-from.C)*e-over*.6;drawDial(va,vc);
     if(k<1)requestAnimationFrame(f);else shown={A:a,C:c}})(t0);
 }
-/* ---------- readouts ---------- */
-function update(first){
+function update(){
   const e=D.summary[cur],a=e.A_recording[met],c=e.C_person[met],g=e['gap_'+met],lo=g.ci95[0],hi=g.ci95[1];
   $('vA').textContent=fmt(a);$('vC').textContent=fmt(c);
   $('vG').textContent=(g.mean>=0?'+':'')+fmt(g.mean);
@@ -262,59 +556,54 @@ function buildControls(){
   $('models').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.m;[...$('models').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
   $('metric').onclick=e=>{const b=e.target.closest('button');if(!b)return;met=b.dataset.m;[...$('metric').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
 }
-/* ---------- overlap ---------- */
 function buildOverlap(){
-  const S=D.summary[MODELS[0]],a=S.A_recording.person_overlap,b=S.B_patient_id.person_overlap,max=a;
-  const rows=[['Random recordings',a,'persons appear in both training and test','Same person, different recordings: the model can recognise the person instead of the sound.'],
-              ['Grouped by patient ID',b,'people appear in both training and test','Better, yet linked IDs from the two campaigns still cross the line.'],
-              ['Grouped by person',0,'people appear in both','The honest split. This is the one StethAudit reports as the baseline.']];
-  $('overlapPanel').innerHTML=rows.map(r=>`<div class="rail"><div class="t"><span>${r[0]}</span><em>${r[1]===0?'0':r[1].toFixed(r[1]<100?1:0)} ${r[2]}</em></div><div class="track"><div class="fill" style="width:0" data-w="${Math.max(r[1]/max*100,r[1]>0?2:0)}"></div></div><p>${r[3]}</p></div>`).join('')+`<p class="legend">Averages over 20 seeds on 816 people (Present or Absent murmur label).</p>`;
+  const Sx=D.summary[MODELS[0]],a=Sx.A_recording.person_overlap,b=Sx.B_patient_id.person_overlap,max=a;
+  const rows=[['Random recordings',a,'people on both sides','Same person, different recordings: the model can recognise the person instead of the sound.'],
+              ['Grouped by patient ID',b,'people on both sides','Better, yet linked IDs from the two campaigns still cross the line.'],
+              ['Grouped by person',0,'people on both sides','The honest split. This is the baseline StethAudit reports.']];
+  $('overlapPanel').innerHTML=rows.map(r=>`<div class="rail"><div class="t"><span>${r[0]}</span><em>${r[1]===0?'0':r[1].toFixed(r[1]<100?1:0)} ${r[2]}</em></div><div class="track"><div class="fill" style="width:0" data-w="${Math.max(r[1]/max*100,r[1]>0?2:0)}"></div></div><p>${r[3]}</p></div>`).join('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')));
   const d=D.dataset;$('datasetNote').textContent=`${d.patient_ids} patient IDs, ${d.persons} distinct people, ${d.linked_persons} linked pairs. Murmur labels: ${d.murmur.Absent} absent, ${d.murmur.Present} present, ${d.murmur.Unknown} unknown. ${d.pregnant} pregnant participants, ${d.age_missing} without an age category.`;
 }
-/* ---------- runs ---------- */
 function drawRuns(){
   const A=D.seeds[cur].A_recording[met],C=D.seeds[cur].C_person[met],n=A.length,W=1000,H=30+n*24+40,x0=60,x1=W-30;
   const lo=Math.min(...A,...C)-.02,hi=Math.max(...A,...C)+.02,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
   const order=[...Array(n).keys()].sort((i,j)=>(A[j]-C[j])-(A[i]-C[i]));
-  let s=`<svg viewBox="0 0 ${W} ${H}">`.slice(0,0);
   let g='';const ticks=5;
-  for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks,x=X(v);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-34}" stroke="#c9d2ce" stroke-width="1"/><text x="${x}" y="${H-12}" text-anchor="middle">${v.toFixed(2)}</text>`}
+  for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks,x=X(v);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-34}" stroke="#e1e7fb" stroke-width="1"/><text x="${x}" y="${H-12}" text-anchor="middle">${v.toFixed(2)}</text>`}
   order.forEach((i,k)=>{const y=24+k*24,up=A[i]>=C[i];
-    g+=`<line x1="${X(C[i])}" x2="${X(A[i])}" y1="${y}" y2="${y}" stroke="${up?'#b4472b':'#8aa09b'}" stroke-width="3.2" stroke-linecap="round" opacity="${up?.8:.55}"/>
-    <circle cx="${X(C[i])}" cy="${y}" r="6" fill="#0d5c58" stroke="#fff" stroke-width="1.5"/><circle cx="${X(A[i])}" cy="${y}" r="6" fill="#b08d57" stroke="#fff" stroke-width="1.5"/>
+    g+=`<line x1="${X(C[i])}" x2="${X(A[i])}" y1="${y}" y2="${y}" stroke="${up?'#ff5b4d':'#a9b4dc'}" stroke-width="3.2" stroke-linecap="round" opacity="${up?.8:.6}"/>
+    <circle cx="${X(C[i])}" cy="${y}" r="6.5" fill="#3b6cff" stroke="#fff" stroke-width="1.5"/><circle cx="${X(A[i])}" cy="${y}" r="6.5" fill="#ffc02e" stroke="#fff" stroke-width="1.5"/>
     <text x="${x0-14}" y="${y+4}" text-anchor="end">seed ${i}</text>`});
   $('runsChart').setAttribute('viewBox',`0 0 ${W} ${H}`);$('runsChart').innerHTML=g;
   const pos=A.filter((a,i)=>a>C[i]).length;
-  $('runsLegend').innerHTML=`<span style="color:#7d6338;font-weight:600">Brass</span> random recording split, <span style="color:#0d5c58;font-weight:600">teal</span> person split. Red lines mark seeds where the random split scored higher (${pos} of ${n}); grey lines mark the rest. Sorted from largest to smallest inflation.`;
+  $('runsLegend').innerHTML=`<span style="color:#c98a00;font-weight:700">Yellow</span> random recording split, <span style="color:#3b6cff;font-weight:700">blue</span> person split. Red lines mark seeds where the random split scored higher (${pos} of ${n}); grey lines mark the rest. Sorted from largest to smallest inflation.`;
 }
-/* ---------- cost ---------- */
 function drawCost(){
-  const R=D.reference,mv=MODELS.map(m=>D.summary[m].C_person.cost);
+  const Rf=D.reference,mv=MODELS.map(m=>D.summary[m].C_person.cost);
   const W=1000,lo=13500,hi=23500,x0=40,x1=W-40,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
-  let g=`<rect x="${x0}" y="120" width="${x1-x0}" height="14" rx="7" fill="#e1e7e3"/>`;
-  for(let v=14000;v<=23000;v+=1000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="116" y2="138" stroke="#aab7b2"/><text x="${X(v)}" y="160" text-anchor="middle">${(v/1000).toFixed(0)}k</text>`}
+  let g=`<rect x="${x0}" y="120" width="${x1-x0}" height="14" rx="7" fill="#dfe6fb"/>`;
+  for(let v=14000;v<=23000;v+=1000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="116" y2="138" stroke="#aebbe9"/><text x="${X(v)}" y="160" text-anchor="middle">${(v/1000).toFixed(0)}k</text>`}
   g+=`<text x="${x1}" y="186" text-anchor="end">Cost per person in the Challenge's dollars. Lower is better.</text>`;
-  const refs=[['Refer everyone',R.cost_flag_all],['Refer a random 25%',R.cost_random_25pct],['Refer no one',R.cost_flag_none]];
-  refs.forEach(r=>{const x=X(r[1]);g+=`<line x1="${x}" x2="${x}" y1="64" y2="127" stroke="#b4472b" stroke-width="1.5" opacity=".55"/><circle cx="${x}" cy="127" r="9" fill="#b4472b" stroke="#fff" stroke-width="2"/><text class="lab" x="${x}" y="40" text-anchor="middle" style="fill:#b4472b">${r[0]}</text><text x="${x}" y="58" text-anchor="middle">${Math.round(r[1]).toLocaleString()}</text>`});
+  const refs=[['Refer everyone',Rf.cost_flag_all],['Refer a random 25%',Rf.cost_random_25pct],['Refer no one',Rf.cost_flag_none]];
+  refs.forEach(r=>{const x=X(r[1]);g+=`<line x1="${x}" x2="${x}" y1="64" y2="127" stroke="#ff5b4d" stroke-width="1.5" opacity=".55"/><circle cx="${x}" cy="127" r="9" fill="#ff5b4d" stroke="#fff" stroke-width="2"/><text class="lab" x="${x}" y="40" text-anchor="middle" style="fill:#d63a2c">${r[0]}</text><text x="${x}" y="58" text-anchor="middle">${Math.round(r[1]).toLocaleString()}</text>`});
   const mn=Math.min(...mv),mx=Math.max(...mv),cx=X((mn+mx)/2);
-  mv.forEach(v=>{g+=`<circle cx="${X(v)}" cy="127" r="7" fill="#0d5c58" stroke="#fff" stroke-width="1.5" opacity=".9"/>`});
-  g+=`<line x1="${cx}" x2="${cx}" y1="136" y2="214" stroke="#0d5c58" stroke-width="1.5" opacity=".55"/><text class="lab" x="${cx}" y="236" text-anchor="middle" style="fill:#0d5c58">Our four models</text><text x="${cx}" y="254" text-anchor="middle">${Math.round(mn).toLocaleString()} to ${Math.round(mx).toLocaleString()}</text>`;
+  mv.forEach(v=>{g+=`<circle cx="${X(v)}" cy="127" r="7" fill="#3b6cff" stroke="#fff" stroke-width="1.5" opacity=".92"/>`});
+  g+=`<line x1="${cx}" x2="${cx}" y1="136" y2="214" stroke="#3b6cff" stroke-width="1.5" opacity=".55"/><text class="lab" x="${cx}" y="236" text-anchor="middle" style="fill:#2a52d6">Our four models</text><text x="${cx}" y="254" text-anchor="middle">${Math.round(mn).toLocaleString()} to ${Math.round(mx).toLocaleString()}</text>`;
   $('costChart').setAttribute('viewBox','0 0 1000 270');$('costChart').innerHTML=g;
-  const best=mn;
-  $('costCallout').innerHTML=`<b>Every model beats a random 25% but none beats referring everyone.</b> With 45% of people abnormal and a $50,000 penalty per miss, the cheapest policy in this cost model is to refer all ${R.n_persons}. The best model averages ${Math.round(best).toLocaleString()} against ${Math.round(R.cost_flag_all).toLocaleString()}. That is a statement about weak detectors and this cost model, and the reason to report cost beside accuracy.`;
+  $('costCallout').innerHTML=`<b>Every model beats a random 25% but none beats referring everyone.</b> With 45% of people abnormal and a $50,000 penalty per miss, the cheapest policy in this cost model is to refer all ${Rf.n_persons}. The best model averages ${Math.round(mn).toLocaleString()} against ${Math.round(Rf.cost_flag_all).toLocaleString()}. That is a statement about weak detectors and this cost model, and the reason to report cost beside accuracy.`;
 }
-/* ---------- probes ---------- */
-function bar(label,val,cls,note){return `<div class="probe ${cls}"><span>${label}</span><div class="bar"><i style="width:${(val-0.4)/0.6*100}%"></i><u style="left:${(0.5-0.4)/0.6*100}%"></u></div><b>${val.toFixed(2)}</b></div>`}
+function bar(label,val,cls){return `<div class="probe ${cls}"><span>${label}</span><div class="bar"><i style="width:${(val-0.4)/0.6*100}%"></i><u style="left:${(0.5-0.4)/0.6*100}%"></u></div><b>${val.toFixed(2)}</b></div>`}
 function buildProbes(){
   const A=D.probes.audio_to_attribute,names={age_group:'Age group',sex:'Sex',pregnancy:'Pregnancy',recording_site:'Recording site',campaign:'Campaign (2014 vs 2015)'};
-  $('probeAudio').innerHTML=Object.keys(names).map(k=>bar(names[k],A[k].auroc,'')).join('')+`<p class="small">Scores from 0.5 (no signal) to 1.0 (perfect).</p>`;
+  $('probeAudio').innerHTML=Object.keys(names).map(k=>bar(names[k],A[k].auroc,'')).join('')+`<p class="small" style="margin:12px 0 0">Scores from 0.5 (no signal) to 1.0 (perfect).</p>`;
   const M=D.probes.metadata_vs_audio;
   const row=(l,o)=>bar(l+` <span class="small">(${o.person_auroc_ci95[0].toFixed(2)} to ${o.person_auroc_ci95[1].toFixed(2)})</span>`,o.auroc_person,'util');
   $('probeMeta').innerHTML=`<div class="small" style="margin:0 0 4px">Murmur present vs absent</div>`+row('Metadata only',M.murmur.metadata_only)+row('Audio only',M.murmur.audio_only)+row('Both',M.murmur.audio_plus_metadata)+`<div class="small" style="margin:14px 0 4px">Abnormal outcome</div>`+row('Metadata only',M.outcome.metadata_only)+row('Audio only',M.outcome.audio_only)+row('Both',M.outcome.audio_plus_metadata);
-  const R=D.reference.murmur_rate_by_campaign;
-  $('probeNote').textContent=`Audio reveals the campaign almost perfectly, yet murmur rates differ only modestly between campaigns (${(R.CC2014*100).toFixed(1)}% and ${(R.CC2015*100).toFixed(1)}%) and metadata alone scores near chance. Detectable is not the same as used: we have not shown that any model exploits it.`;
+  const Rr=D.reference.murmur_rate_by_campaign;
+  $('probeNote').textContent=`Audio reveals the campaign almost perfectly, yet murmur rates differ only modestly between campaigns (${(Rr.CC2014*100).toFixed(1)}% and ${(Rr.CC2015*100).toFixed(1)}%) and metadata alone scores near chance. Detectable is not the same as used: we have not shown that any model exploits it.`;
 }
+
 /* ---------- recording checker ---------- */
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let len=2;len<=n;len<<=1){const w=-2*Math.PI/len;for(let i=0;i<n;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(w*k),s=Math.sin(w*k),a=i+k,b=a+len/2,tr=re[b]*c-im[b]*s,ti=re[b]*s+im[b]*c;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}
@@ -337,11 +626,11 @@ function verdictList(a){const L=[];
 function render(x,sr){
   const a=analyse(x,sr);$('checks').innerHTML=verdictList(a);
   const wc=$('wave'),dpr=devicePixelRatio||1;wc.width=wc.clientWidth*dpr;wc.height=150*dpr;const w=wc.getContext('2d');w.scale(dpr,dpr);const W=wc.clientWidth,H=150;
-  w.clearRect(0,0,W,H);w.strokeStyle='#4fd1c5';w.lineWidth=1;w.beginPath();const step=x.length/W;
+  w.clearRect(0,0,W,H);w.strokeStyle='#12d6c4';w.lineWidth=1;w.beginPath();const step=x.length/W;
   for(let i=0;i<W;i++){let mn=1,mx=-1;for(let j=Math.floor(i*step);j<Math.floor((i+1)*step);j++){const v=x[j];if(v<mn)mn=v;if(v>mx)mx=v}w.moveTo(i,H/2-mx*H/2*.95);w.lineTo(i,H/2-mn*H/2*.95)}w.stroke();
   const sc=$('spec');sc.width=sc.clientWidth*dpr;sc.height=240*dpr;const s=sc.getContext('2d');s.scale(dpr,dpr);const SW=sc.clientWidth,SH=240,N=256,hop=Math.max(1,Math.floor(x.length/SW)),fmax=Math.min(1000,sr/2),bins=Math.floor(fmax/(sr/N));
   const col=[];let maxv=1e-9;for(let c=0;c<SW;c++){const st=c*hop,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++){const v=x[st+i]||0;re[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(N-1)))}fft(re,im);const m=new Float64Array(bins);for(let b=0;b<bins;b++){m[b]=Math.log10(1e-6+Math.hypot(re[b],im[b]));if(m[b]>maxv)maxv=m[b]}col.push(m)}
-  const min=maxv-3.2;for(let c=0;c<SW;c++)for(let b=0;b<bins;b++){const t=Math.max(0,Math.min(1,(col[c][b]-min)/3.2));s.fillStyle=`rgb(${Math.round(15+t*t*240)},${Math.round(29+t*190)},${Math.round(27+t*150*(1-t*.3))})`;s.fillRect(c,SH-(b+1)*SH/bins,1.2,SH/bins+1)}
+  const min=maxv-3.2;for(let c=0;c<SW;c++)for(let b=0;b<bins;b++){const t=Math.max(0,Math.min(1,(col[c][b]-min)/3.2));s.fillStyle=`rgb(${Math.round(10+t*245)},${Math.round(17+t*t*200+t*40)},${Math.round(40+Math.sin(t*3.1)*190)})`;s.fillRect(c,SH-(b+1)*SH/bins,1.2,SH/bins+1)}
   $('specNote').textContent=`Waveform on top, spectrogram below (0 to ${Math.round(fmax).toLocaleString()} Hz). ${a.sr.toLocaleString()} Hz sample rate, ${a.dur.toFixed(1)} s.`}
 async function loadFile(f){try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),buf=await ctx.decodeAudioData(await f.arrayBuffer());render(buf.getChannelData(0),buf.sampleRate)}catch(e){$('checks').innerHTML=`<li><span class="dot bad"></span><span>This file could not be read. Use an uncompressed WAV file.</span></li>`}}
 function buildChecker(){
@@ -350,8 +639,11 @@ function buildChecker(){
   const d=$('drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
   d.addEventListener('drop',e=>e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0]));
   const s=synth();render(s.x,s.sr)}
-buildDial();buildControls();buildOverlap();drawCost();buildProbes();buildChecker();
+
+setHud(sceneSplit);
+buildDial();buildControls();buildOverlap();drawCost();buildProbes();buildChecker();buildAudit();
 if(!reduce){drawDial(MIN,MIN);setTimeout(()=>update(),250)}else update();
+try{initScene()}catch(e){console.error(e);$('noGL').style.display='block'}
 </script>
 </body>
 </html>

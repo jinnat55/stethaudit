@@ -4,92 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StethAudit: how much of a heart-sound score is real?</title>
-<meta name="description" content="Research and quality-assurance tool that measures how patient leakage inflates heart-sound model scores on the CirCor DigiScope dataset.">
+<meta name="description" content="Research and quality-assurance tool that measures how patient leakage inflates heart-sound model scores on the CirCor DigiScope dataset, and audits your own train/test split.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bench:#dfe5e1; --porcelain:#f3f5f1; --paper:#fbfbf8; --ink:#14211f; --ink2:#41504d; --ink3:#6c7a77;
-  --teal:#0d5c58; --teal2:#2c8a84; --brass:#b08d57; --brass2:#7d6338; --rust:#b4472b; --line:#c9d2ce;
+  --navy:#0a1128; --navy2:#142057; --paper:#f3f6ff; --card:#fff; --ink:#0d1430; --ink2:#46507a; --ink3:#6b7599; --line:#d9e0f6;
+  --blue:#3b6cff; --aqua:#12d6c4; --coral:#ff5b4d; --sun:#ffc02e; --lilac:#8a6bff;
   --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
   --body:"Instrument Sans","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1200px 600px at 78% -10%,#f7f9f6 0,transparent 60%),var(--bench);color:var(--ink);font:400 17px/1.6 var(--body);font-variant-numeric:tabular-nums}
-a{color:var(--teal)}
-:focus-visible{outline:3px solid var(--teal2);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* hero with the 3D scene */
+.stage{position:relative;background:radial-gradient(900px 520px at 50% 108%,#2a3d99 0,transparent 70%),linear-gradient(#0a1128,#101a4a);color:#fff;overflow:hidden;border-radius:0 0 44px 44px;box-shadow:0 30px 70px rgba(20,32,87,.35)}
+.sceneBox{position:relative;height:clamp(380px,46vh,520px)}
+#scene{position:absolute;inset:0;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
+#scene canvas{display:block;width:100%;height:100%}
 header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
-.mark{font:800 22px/1 var(--display);letter-spacing:-.02em}
-.mark i{font-style:normal;color:var(--teal)}
-nav a{margin-left:22px;font-size:15px;color:var(--ink2);text-decoration:none;font-weight:500}
-nav a:hover{color:var(--teal)}
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:44px;align-items:center;padding:34px 0 64px}
-h1{font:800 clamp(38px,5.6vw,66px)/1.02 var(--display);letter-spacing:-.035em;margin:0 0 20px}
-.lede{font-size:19px;color:var(--ink2);max-width:34em;margin:0 0 22px}
-.notice{font-size:14.5px;color:var(--ink2);border-left:3px solid var(--brass);padding:4px 0 4px 14px;max-width:34em}
-.controls{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
-.chip{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink2);font:500 14.5px var(--body);padding:9px 14px;border-radius:999px;cursor:pointer;box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(20,33,31,.06)}
-.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 2px 8px rgba(13,92,88,.35)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);margin-top:12px}
-.seg button{appearance:none;border:0;background:transparent;font:500 14.5px var(--body);color:var(--ink2);padding:9px 15px;cursor:pointer}
+.mark{font:800 23px/1 var(--display);letter-spacing:-.02em;color:#fff}
+.mark i{font-style:normal;background:linear-gradient(90deg,var(--aqua),var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{margin-left:22px;font-size:15px;color:#c9d3ff;text-decoration:none;font-weight:500}
+nav a:hover{color:#fff}
+.heroText{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:34px;align-items:end;padding:6px 0 4px}
+h1{font:800 clamp(38px,4.8vw,64px)/1 var(--display);letter-spacing:-.035em;margin:0 0 18px;text-shadow:0 4px 30px rgba(10,17,40,.7)}
+.lede{font-size:19px;color:#d6defd;margin:0 0 18px;text-shadow:0 2px 14px rgba(10,17,40,.8)}
+.notice{font-size:14px;color:#b9c6f7;border-left:3px solid var(--sun);padding:3px 0 3px 12px;margin:0;max-width:34em;text-shadow:0 2px 10px rgba(10,17,40,.8)}
+.hud{display:grid;grid-template-columns:auto 1fr;gap:16px 26px;align-items:end;padding:14px 0 28px}
+.splitBtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.pill{appearance:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);backdrop-filter:blur(8px);color:#e5eaff;font:600 15px var(--body);padding:11px 18px;border-radius:999px;cursor:pointer;transition:transform .15s,background .15s}
+.pill:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)}
+.pill[aria-pressed=true]{background:linear-gradient(135deg,var(--aqua),var(--blue));border-color:transparent;color:#04112b;box-shadow:0 10px 26px rgba(18,214,196,.35)}
+.readout{justify-self:end;text-align:right;max-width:24em}
+.readout b{display:block;font:800 clamp(44px,5.4vw,72px)/.95 var(--display);letter-spacing:-.04em}
+.readout .lab{font-size:15px;color:#c9d3ff}
+.legendRow{grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:#c9d3ff}
+.legendRow span{display:inline-flex;align-items:center;gap:7px}
+.legendRow i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 10px currentColor}
+.sideTag{position:absolute;top:10px;font:700 14px var(--display);letter-spacing:.02em;padding:7px 13px;border-radius:12px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);pointer-events:none;color:#fff}
+.sideTag small{display:block;font:500 12.5px var(--body);color:#c2cdf7}
+#tagL{left:max(14px,calc(50% - 560px))} #tagR{right:max(14px,calc(50% - 560px))}
+#noGL{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:26em;text-align:center;color:#c9d3ff;font-size:15px}
+
+/* bright sections */
+section.band{padding:72px 0}
+section.alt{background:linear-gradient(180deg,#eaf0ff,#f3f6ff)}
+h2{font:800 clamp(30px,3.6vw,46px)/1.05 var(--display);letter-spacing:-.035em;margin:0 0 12px;max-width:19em}
+.sub{color:var(--ink2);max-width:41em;margin:0 0 30px}
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px 26px;box-shadow:0 2px 0 #fff inset,0 24px 50px rgba(59,108,255,.13),0 4px 10px rgba(20,32,87,.06)}
+.tilt{transition:transform .25s}
+.tilt:hover{transform:translateY(-4px)}
+.chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink2);font:600 14.5px var(--body);padding:10px 16px;border-radius:999px;cursor:pointer;box-shadow:0 4px 10px rgba(20,32,87,.06)}
+.chip[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--lilac));color:#fff;border-color:transparent;box-shadow:0 10px 22px rgba(59,108,255,.35)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{appearance:none;border:0;background:transparent;font:600 14.5px var(--body);color:var(--ink2);padding:10px 16px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.instrument{position:relative;filter:drop-shadow(0 30px 28px rgba(20,33,31,.22)) drop-shadow(0 6px 8px rgba(20,33,31,.16))}
+.dialRow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;align-items:center}
+.instrument{filter:drop-shadow(0 30px 28px rgba(20,32,87,.25)) drop-shadow(0 6px 8px rgba(20,32,87,.15))}
 .instrument svg{width:100%;height:auto;display:block}
-.read{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:6px;background:linear-gradient(#fdfdfb,#eef1ed);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(20,33,31,.1)}
+.read{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px rgba(59,108,255,.12)}
 .read div{padding:14px 18px}
 .read div+div{border-left:1px solid var(--line)}
-.read b{display:block;font:700 34px/1.1 var(--display);letter-spacing:-.02em}
+.read b{display:block;font:800 34px/1.1 var(--display);letter-spacing:-.02em}
 .read span{font-size:14px;color:var(--ink3)}
-.read .a b{color:var(--brass2)} .read .c b{color:var(--teal)} .read .g b{color:var(--rust)}
+.read .a b{color:var(--coral)} .read .c b{color:var(--blue)} .read .g b{color:#d98f00}
 .verdict{margin:12px 2px 0;font-size:15px;color:var(--ink2);min-height:3.2em}
-/* sections */
-section.band{padding:58px 0;border-top:1px solid var(--line)}
-h2{font:700 clamp(28px,3.4vw,40px)/1.1 var(--display);letter-spacing:-.03em;margin:0 0 12px;max-width:20em}
-.sub{color:var(--ink2);max-width:40em;margin:0 0 30px}
-.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
-.panel{background:linear-gradient(#fdfdfb,#f0f3ef);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 1px 0 #fff inset,0 14px 30px rgba(20,33,31,.09)}
-.rail{margin:0 0 20px}
-.rail:last-child{margin:0}
+.rail{margin:0 0 20px}.rail:last-child{margin:0}
 .rail .t{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:16px}
 .rail .t em{font-style:normal;color:var(--ink3);font-weight:400;font-size:14.5px}
-.track{height:22px;border-radius:11px;background:#e1e7e3;box-shadow:inset 0 2px 4px rgba(20,33,31,.16);margin:8px 0 6px;overflow:hidden}
-.fill{height:100%;border-radius:11px;background:linear-gradient(#d4623f,#a43b21);box-shadow:0 1px 0 rgba(255,255,255,.4) inset;min-width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.track{height:22px;border-radius:11px;background:#e6ebfb;box-shadow:inset 0 2px 4px rgba(20,32,87,.15);margin:8px 0 6px;overflow:hidden}
+.fill{height:100%;border-radius:11px;background:linear-gradient(90deg,var(--sun),var(--coral));min-width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .rail p{margin:0;font-size:14.5px;color:var(--ink2)}
 .legend{font-size:14px;color:var(--ink3);margin-top:14px}
 svg.chart{width:100%;height:auto;display:block}
 .chart text{font:500 12.5px var(--body);fill:var(--ink3)}
-.chart .lab{font:600 13px var(--body);fill:var(--ink)}
-.callout{margin:18px 0 0;padding:14px 18px;background:#f8efe8;border:1px solid #e7cbbb;border-radius:14px;font-size:15.5px;color:#5a2a1b}
+.chart .lab{font:700 13px var(--body);fill:var(--ink)}
+.callout{margin:18px 0 0;padding:16px 20px;background:linear-gradient(135deg,#fff4e6,#ffe9e5);border:1px solid #ffd2c4;border-radius:16px;font-size:15.5px;color:#6a2a1c}
 .probe{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:15px}
-.probe .bar{position:relative;height:16px;border-radius:8px;background:#e1e7e3;box-shadow:inset 0 2px 3px rgba(20,33,31,.15)}
-.probe .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(var(--teal2),var(--teal))}
-.probe .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
-.probe.util .bar i{background:linear-gradient(#c9a26a,var(--brass2))}
+.probe .bar{position:relative;height:16px;border-radius:8px;background:#e6ebfb;box-shadow:inset 0 2px 3px rgba(20,32,87,.14)}
+.probe .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--lilac))}
+.probe .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+.probe.util .bar i{background:linear-gradient(90deg,var(--aqua),var(--blue))}
 .probe b{text-align:right;font-weight:600}
 .small{font-size:14px;color:var(--ink3)}
-/* checker */
-.drop{border:2px dashed #aab7b2;border-radius:18px;padding:26px;text-align:left;background:rgba(255,255,255,.5)}
-.drop.over{border-color:var(--teal);background:#eaf4f2}
-.btn{appearance:none;border:0;background:var(--teal);color:#fff;font:600 15.5px var(--body);padding:12px 18px;border-radius:12px;cursor:pointer;box-shadow:0 6px 14px rgba(13,92,88,.3)}
-.btn.alt{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.btn+.btn{margin-left:10px}
-canvas{width:100%;display:block;border-radius:12px;background:#0f1d1b}
+.btn{appearance:none;border:0;background:linear-gradient(135deg,var(--blue),var(--lilac));color:#fff;font:600 15.5px var(--body);padding:12px 18px;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(59,108,255,.32)}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.drop{border:2px dashed #aebbe9;border-radius:20px;padding:24px;background:rgba(255,255,255,.6)}
+.drop.over{border-color:var(--blue);background:#eaf0ff}
+canvas.sig{width:100%;display:block;border-radius:14px;background:#0a1128}
 .checks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 .checks li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:15.5px}
-.dot{width:14px;height:14px;border-radius:50%;margin-top:6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
-.ok{background:var(--teal2)} .warn{background:#d8a43a} .bad{background:var(--rust)}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
-.cols h3{font:700 20px/1.2 var(--display);margin:0 0 8px;letter-spacing:-.02em}
-.cols p{margin:0;color:var(--ink2);font-size:16px}
-footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--ink2);font-size:14.5px}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:6px}
+.ok{background:var(--aqua)} .warn{background:var(--sun)} .bad{background:var(--coral)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:26px}
+.cols .panel h3{font:700 21px/1.2 var(--display);margin:0 0 8px;letter-spacing:-.02em}
+.cols .panel p{margin:0;color:var(--ink2);font-size:16px}
+.cols .panel:nth-child(1){border-top:5px solid var(--blue)}.cols .panel:nth-child(2){border-top:5px solid var(--sun)}.cols .panel:nth-child(3){border-top:5px solid var(--coral)}
+
+/* split auditor */
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:#fbfcff}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0 0}
+.stat{border-radius:18px;padding:14px 16px;background:#f3f6ff;border:1px solid var(--line)}
+.stat b{display:block;font:800 36px/1.05 var(--display);letter-spacing:-.03em}
+.stat span{font-size:14px;color:var(--ink2)}
+.stat.bad{background:#fff1ef;border-color:#ffc9c2}.stat.bad b{color:var(--coral)}
+.stat.warn{background:#fff8e3;border-color:#ffe29a}.stat.warn b{color:#d98f00}
+.stat.good{background:#e6fbf8;border-color:#a8efe7}.stat.good b{color:#0a9c8e}
+.auditVerdict{margin:16px 0 0;padding:14px 18px;border-radius:16px;font-size:15.5px;background:#eef2ff;border:1px solid var(--line)}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef2ff;padding:2px 6px;border-radius:6px}
+footer{padding:44px 0 70px;color:var(--ink2);font-size:14.5px}
 footer p{max-width:62em;margin:0 0 8px}
 @media (max-width:900px){
-  .hero,.two{grid-template-columns:1fr;gap:30px}
+  .two,.dialRow{grid-template-columns:1fr;gap:30px}
   .cols{grid-template-columns:1fr}
   nav{display:none}
+  .heroText{grid-template-columns:1fr;gap:12px}
+  .sceneBox{height:520px}
+  .hud{grid-template-columns:1fr}.readout{justify-self:start;text-align:left}
   .probe{grid-template-columns:110px 1fr 54px}
   .read b{font-size:26px}
 }
@@ -97,114 +136,370 @@ footer p{max-width:62em;margin:0 0 8px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="top"><div class="mark">Steth<i>Audit</i></div>
-<nav aria-label="Sections"><a href="#split">The split</a><a href="#runs">Twenty runs</a><a href="#cost">Cost</a><a href="#shortcuts">Shortcuts</a><a href="#check">Check a recording</a></nav></header>
 
-<main>
-<div class="hero">
-  <div>
-    <h1>One model, one dataset, two different scores.</h1>
-    <p class="lede">Split heart-sound recordings at random and the same person lands in training and in testing, so the model looks better than it is. Split by person and the score drops. StethAudit measures that drop across twenty paired runs.</p>
-    <p class="notice">Research and quality-assurance software for evaluating heart-sound datasets and models. It does not diagnose, screen or triage anyone, and it never shows a result for a single recording.</p>
-    <div class="controls" role="group" aria-label="Model" id="models"></div>
-    <div class="seg" role="group" aria-label="Metric" id="metric">
-      <button type="button" data-m="auroc_recording" aria-pressed="true">Score per recording</button>
-      <button type="button" data-m="auroc_person" aria-pressed="false">Score per person</button>
+<div class="stage" id="stage">
+  <div class="wrap">
+    <header class="top"><div class="mark">Steth<i>Audit</i></div>
+    <nav aria-label="Sections"><a href="#audit">Audit your split</a><a href="#dial">The gap</a><a href="#runs">Twenty runs</a><a href="#cost">Cost</a><a href="#shortcuts">Shortcuts</a><a href="#check">Check a recording</a></nav></header>
+    <div class="heroText">
+      <h1>Every orb is a person. Watch the leak.</h1>
+      <p class="lede">Split heart-sound recordings at random and the same person lands in training and in testing, so the score looks better than it is. Switch the split and see who crosses the line.</p>
     </div>
   </div>
-  <div>
-    <div class="instrument" aria-hidden="true" id="dialWrap"></div>
-    <div class="read" aria-live="polite">
-      <div class="a"><b id="vA">-</b><span>Random recording split</span></div>
-      <div class="c"><b id="vC">-</b><span>Split by person</span></div>
-      <div class="g"><b id="vG">-</b><span id="vGl">Score inflation</span></div>
+  <div class="sceneBox">
+    <div id="scene" aria-hidden="true"></div>
+    <div class="sideTag" id="tagL" aria-hidden="true">Training set<small id="nL"></small></div>
+    <div class="sideTag" id="tagR" aria-hidden="true">Test set<small id="nR"></small></div>
+    <div id="noGL">The 3D view needs WebGL, which this browser does not offer. The numbers below show the same result.</div>
+  </div>
+  <div class="wrap">
+    <div class="hud">
+      <div class="splitBtns" role="group" aria-label="How the data is split" id="splitBtns">
+        <button type="button" class="pill" data-k="A" aria-pressed="true">Random recordings</button>
+        <button type="button" class="pill" data-k="B" aria-pressed="false">Grouped by patient ID</button>
+        <button type="button" class="pill" data-k="C" aria-pressed="false">Grouped by person</button>
+      </div>
+      <div class="readout" aria-live="polite"><b id="bigN">0</b><span class="lab" id="bigL"></span></div>
+      <div class="legendRow">
+        <span style="color:#6f93ff"><i style="background:#6f93ff"></i><em style="color:#c9d3ff;font-style:normal">in training</em></span>
+        <span style="color:#12d6c4"><i style="background:#12d6c4"></i><em style="color:#c9d3ff;font-style:normal">in test</em></span>
+        <span style="color:#ff5b4d"><i style="background:#ff5b4d"></i><em style="color:#c9d3ff;font-style:normal">leaks across (same patient ID)</em></span>
+        <span style="color:#ffc02e"><i style="background:#ffc02e"></i><em style="color:#c9d3ff;font-style:normal">hidden leak (two IDs, one person)</em></span>
+        <span>Drag to turn the scene. One seed, 816 people.</span>
+      </div>
+      <p class="notice" style="grid-column:1/-1;max-width:none">Research and quality-assurance software for heart-sound datasets and models. It does not diagnose, screen or triage anyone, and never shows a result for a single recording.</p>
     </div>
-    <p class="verdict" id="verdict"></p>
   </div>
 </div>
 
-<section class="band" id="split">
-  <div class="two">
-    <div>
-      <h2>Who ends up on both sides of the split</h2>
-      <p class="sub">The public CirCor training set lists 942 patient IDs, but 70 people were recorded in both the 2014 and 2015 campaigns under two IDs. Grouping on the patient ID alone still lets some of them leak. StethAudit links the IDs first and groups by person.</p>
-      <p class="small" id="datasetNote"></p>
+<main>
+<section class="band" id="audit">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>Audit your own split</h2>
+        <p class="sub">Paste or drop a CSV with a patient ID column and a split column (train or test). StethAudit tells you how many patient IDs and how many people sit on both sides, including leaks hidden by the 70 people recorded under two IDs. It runs in your browser, and the same check is a command line: <code>python -m stethaudit.audit_split split.csv</code>.</p>
+        <div class="btns">
+          <button class="btn" type="button" id="exA">Try: random recordings</button>
+          <button class="btn alt" type="button" id="exB">Try: grouped by patient ID</button>
+          <button class="btn alt" type="button" id="exC">Try: grouped by person</button>
+          <button class="btn alt" type="button" id="pickCsv">Choose a CSV file</button>
+          <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden>
+        </div>
+        <p class="small" style="margin-top:12px">The three examples are the seed-0 splits shown above. Your file never leaves this page.</p>
+      </div>
+      <div class="panel">
+        <div class="drop" id="csvDrop"><textarea id="csvText" aria-label="Split CSV" spellcheck="false" placeholder="patient_id,split&#10;2530,train&#10;2530,test&#10;50782,test"></textarea></div>
+        <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="runAudit">Run audit</button><button class="btn alt" type="button" id="dlAudit" disabled>Download report (JSON)</button></div>
+        <div class="stats" id="auditStats" aria-live="polite"></div>
+        <div class="auditVerdict" id="auditVerdict" hidden></div>
+      </div>
     </div>
-    <div class="panel" id="overlapPanel"></div>
+  </div>
+</section>
+
+<section class="band alt" id="dial">
+  <div class="wrap">
+    <h2>One model, one dataset, two different scores</h2>
+    <p class="sub">The brass-and-glass dial shows twenty paired runs. Same model, same recordings, only the split changes.</p>
+    <div class="dialRow">
+      <div>
+        <div class="instrument" aria-hidden="true" id="dialWrap"></div>
+        <div class="read" aria-live="polite">
+          <div class="a"><b id="vA">-</b><span>Random recording split</span></div>
+          <div class="c"><b id="vC">-</b><span>Split by person</span></div>
+          <div class="g"><b id="vG">-</b><span id="vGl">Score inflation</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="controls" role="group" aria-label="Model" id="models"></div>
+        <div class="seg" role="group" aria-label="Metric" id="metric">
+          <button type="button" data-m="auroc_recording" aria-pressed="true">Score per recording</button>
+          <button type="button" data-m="auroc_person" aria-pressed="false">Score per person</button>
+        </div>
+        <p class="verdict" id="verdict"></p>
+        <div class="panel tilt" style="margin-top:16px">
+          <h3 style="margin:0 0 6px;font:700 20px var(--display)">Who ends up on both sides (average of 20 seeds)</h3>
+          <div id="overlapPanel" style="margin-top:14px"></div>
+          <p class="small" id="datasetNote" style="margin:14px 0 0"></p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="band" id="runs">
-  <h2>Twenty paired runs, not one lucky split</h2>
-  <p class="sub">Each row is one random seed. The same model and the same recordings are scored under both splits, so the line between the two dots is that seed's inflation.</p>
-  <div class="panel"><svg class="chart" id="runsChart" role="img" aria-label="Paired scores for twenty seeds under the random recording split and the person split"></svg>
-  <p class="legend" id="runsLegend"></p></div>
+  <div class="wrap">
+    <h2>Twenty paired runs, not one lucky split</h2>
+    <p class="sub">Each row is one random seed. The line between the two dots is that seed's inflation.</p>
+    <div class="panel"><svg class="chart" id="runsChart" role="img" aria-label="Paired scores for twenty seeds under the random recording split and the person split"></svg>
+    <p class="legend" id="runsLegend"></p></div>
+  </div>
 </section>
 
-<section class="band" id="cost">
-  <h2>What the 2022 Challenge cost model says</h2>
-  <p class="sub">Average cost per person if the top 25% of scores are sent for expert review. Lower is better. The cost model charges $50,000 for a missed abnormal outcome, $10,000 for treating one, and a rising fee for expert time.</p>
-  <div class="panel"><svg class="chart" id="costChart" role="img" aria-label="Cost per person for four models and three reference policies"></svg></div>
-  <div class="callout" id="costCallout"></div>
+<section class="band alt" id="cost">
+  <div class="wrap">
+    <h2>What the 2022 Challenge cost model says</h2>
+    <p class="sub">Average cost per person if the top 25% of scores are sent for expert review. Lower is better. The cost model charges $50,000 for a missed abnormal outcome, $10,000 for treating one, and a rising fee for expert time.</p>
+    <div class="panel"><svg class="chart" id="costChart" role="img" aria-label="Cost per person for four models and three reference policies"></svg></div>
+    <div class="callout" id="costCallout"></div>
+  </div>
 </section>
 
 <section class="band" id="shortcuts">
-  <div class="two">
+  <div class="wrap two">
     <div>
       <h2>Can the audio give away how it was recorded?</h2>
-      <p class="sub">A model can learn the recording setup instead of the heart. Teal bars show how well a classifier recovers each attribute from audio alone, using person-grouped folds. The line marks chance (0.5).</p>
-      <div id="probeAudio"></div>
+      <p class="sub">A model can learn the recording setup instead of the heart. Blue bars show how well a classifier recovers each attribute from audio alone, using person-grouped folds. The line marks chance (0.5).</p>
+      <div class="panel" id="probeAudio"></div>
     </div>
     <div>
       <h2>Does the metadata alone predict the label?</h2>
       <p class="sub">Age group, sex, pregnancy, height, weight and campaign, without any audio, scored the same way. If these scored high, the dataset would hand out shortcuts.</p>
-      <div id="probeMeta"></div>
-      <p class="small" id="probeNote"></p>
+      <div class="panel"><div id="probeMeta"></div><p class="small" id="probeNote" style="margin:14px 0 0"></p></div>
     </div>
   </div>
 </section>
 
-<section class="band" id="check">
-  <div class="two">
+<section class="band alt" id="check">
+  <div class="wrap two">
     <div>
       <h2>Check a recording before it goes into a dataset</h2>
       <p class="sub">Drop a heart-sound WAV file or try the synthetic signal. Everything runs in your browser and nothing is uploaded. You get the waveform, a spectrogram and recording-quality checks. You do not get a murmur result.</p>
       <div class="drop" id="drop">
-        <button class="btn" type="button" id="synth">Use synthetic signal</button>
-        <button class="btn alt" type="button" id="pick">Choose a WAV file</button>
+        <div class="btns"><button class="btn" type="button" id="synth">Use synthetic signal</button>
+        <button class="btn alt" type="button" id="pick">Choose a WAV file</button></div>
         <input type="file" id="file" accept="audio/*" hidden>
         <p class="small" style="margin:12px 0 0">The synthetic signal is generated in this page. It is not patient data.</p>
       </div>
       <ul class="checks" id="checks" aria-live="polite"></ul>
     </div>
-    <div class="panel"><canvas id="wave" height="150" aria-label="Waveform"></canvas><div style="height:12px"></div><canvas id="spec" height="240" aria-label="Spectrogram up to 1 kilohertz"></canvas><p class="small" id="specNote" style="margin:10px 0 0">Waveform on top, spectrogram below (0 to 1,000 Hz).</p></div>
+    <div class="panel"><canvas class="sig" id="wave" height="150" aria-label="Waveform"></canvas><div style="height:12px"></div><canvas class="sig" id="spec" height="240" aria-label="Spectrogram up to 1 kilohertz"></canvas><p class="small" id="specNote" style="margin:10px 0 0">Waveform on top, spectrogram below (0 to 1,000 Hz).</p></div>
   </div>
 </section>
 
 <section class="band" id="limits">
-  <h2>What these numbers cannot tell you</h2>
-  <div class="cols" style="margin-top:26px">
-    <div><h3>Not a diagnosis</h3><p>A murmur label is not a heart disease. One cardiac physiologist annotated every murmur, and the public set is mostly children, so nothing here transfers to adults without a new test.</p></div>
-    <div><h3>Small effects, honestly stated</h3><p>The inflation is real for per-recording scores and smaller per person. With 816 people the cost difference is not distinguishable from zero. We report the interval instead of a headline.</p></div>
-    <div><h3>Who could be hurt</h3><p>A reassuring audit could make a weak model look validated, and tiny subgroups such as the 70 pregnant participants cannot support fairness claims. Treat a pass here as one check, never as clearance.</p></div>
+  <div class="wrap">
+    <h2>What these numbers cannot tell you</h2>
+    <div class="cols">
+      <div class="panel"><h3>Not a diagnosis</h3><p>A murmur label is not a heart disease. One cardiac physiologist annotated every murmur, and the public set is mostly children, so nothing here transfers to adults without a new test.</p></div>
+      <div class="panel"><h3>Small effects, honestly stated</h3><p>The inflation is real for per-recording scores and smaller per person. With 816 people the cost difference is not distinguishable from zero. We report the interval instead of a headline.</p></div>
+      <div class="panel"><h3>Who could be hurt</h3><p>A reassuring audit could make a weak model look validated, and tiny subgroups such as the 70 pregnant participants cannot support fairness claims. Treat a pass here as one check, never as clearance.</p></div>
+    </div>
   </div>
 </section>
 </main>
 
-<footer>
+<footer><div class="wrap">
 <p>Data: Oliveira J. et al., The CirCor DigiScope Phonocardiogram Dataset v1.0.3, PhysioNet (2022), Open Data Commons Attribution License 1.0. Raw audio is not redistributed here.</p>
 <p>Cost model: Reyna M. et al., George B. Moody PhysioNet Challenge 2022, PLOS Digital Health (2023). Evaluation: 20 seeds, 80/20 splits, test persons resampled for intervals where stated.</p>
-<p>Built for the AI for Medicine student hackathon with Claude (Anthropic) as the coding assistant. Source code and run instructions are in the repository.</p>
-</footer>
-</div>
+<p>Built for the AI for Medicine student hackathon with Claude (Anthropic) as the coding assistant. 3D view: three.js (MIT). Source code and run instructions: <a href="https://github.com/jinnat55/stethaudit">github.com/jinnat55/stethaudit</a>.</p>
+</div></footer>
 
 <script id="data" type="application/json">/*DATA*/</script>
+<script id="scenedata" type="application/json">/*SCENE*/</script>
+<script id="linkdata" type="application/json">/*LINKS*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
+const S=JSON.parse(document.getElementById('scenedata').textContent);
+const LK=JSON.parse(document.getElementById('linkdata').textContent).patient_to_person;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=(x,d=3)=>x.toFixed(d), $=id=>document.getElementById(id);
 const MODELS=Object.keys(D.summary); let cur=MODELS[0], met='auroc_recording';
+
+/* ---------- 3D scene ---------- */
+const SPLITS={A:{col:2,name:'random recordings'},B:{col:3,name:'patient ID'},C:{col:4,name:'person'}};
+let sceneSplit='A';
+const NP=S.n_persons, rows=S.rows;
+const cnt={}; // cnt[k][p]=[train,test]
+const pidSets={}; // per split, per person: pids on train / test
+for(const k of 'ABC'){const c=Array.from({length:NP},()=>[0,0]),ps=Array.from({length:NP},()=>[new Set(),new Set()]);
+  for(const r of rows){const s=r[SPLITS[k].col];c[r[1]][s]++;ps[r[1]][s].add(r[0])}cnt[k]=c;pidSets[k]=ps}
+function sceneStats(k){let both=0,hidden=0,tr=0,te=0;
+  for(let p=0;p<NP;p++){const c=cnt[k][p];if(c[0])tr++;if(c[1])te++;
+    if(c[0]&&c[1]){both++;let direct=false;for(const id of pidSets[k][p][0])if(pidSets[k][p][1].has(id))direct=true;if(!direct)hidden++}}
+  return{both,hidden,tr,te}}
+const stats={A:sceneStats('A'),B:sceneStats('B'),C:sceneStats('C')};
+let bigShown=0;
+function setHud(k){
+  const st=stats[k];
+  $('nL').textContent=st.tr+' people';$('nR').textContent=st.te+' people';
+  const lab={A:`people appear on both sides. Same person, different recordings: the model can recognise the person instead of the sound.`,
+             B:`people still appear on both sides, though no patient ID does. They were recorded under two IDs, so an ID-only check says the split is clean.`,
+             C:`people appear on both sides. This is the honest split StethAudit uses as the baseline.`}[k];
+  $('bigL').textContent=lab;
+  const to=st.both,from=bigShown,t0=performance.now();
+  if(reduce){$('bigN').textContent=to;bigShown=to;return}
+  (function f(t){const q=Math.min(1,(t-t0)/900),e=1-Math.pow(1-q,3);bigShown=Math.round(from+(to-from)*e);$('bigN').textContent=bigShown;if(q<1)requestAnimationFrame(f)})(t0);
+}
+$('splitBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;sceneSplit=b.dataset.k;[...$('splitBtns').children].forEach(x=>x.setAttribute('aria-pressed',x===b));setHud(sceneSplit);if(sceneApi)sceneApi.set(sceneSplit)};
+let sceneApi=null;
+function initScene(){
+  const host=$('scene');
+  if(!window.THREE){$('noGL').style.display='block';return}
+  let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('noGL').style.display='block';return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0a1128,0.0085);
+  const camera=new THREE.PerspectiveCamera(40,1,.1,500);
+  scene.add(new THREE.AmbientLight(0x8fa2ff,.75));
+  const key=new THREE.DirectionalLight(0xffffff,.95);key.position.set(30,60,40);scene.add(key);
+  const pl=new THREE.PointLight(0x3b6cff,1.6,160);pl.position.set(-48,22,10);scene.add(pl);
+  const pr=new THREE.PointLight(0x12d6c4,1.6,160);pr.position.set(48,22,10);scene.add(pr);
+  const pc=new THREE.PointLight(0xff5b4d,1.1,120);pc.position.set(0,34,-20);scene.add(pc);
+  const world=new THREE.Group();scene.add(world);
+  const R=27,GAP=36;
+  const COLS={L:0x3b6cff,T:0x12d6c4};
+  function island(x,col){
+    const g=new THREE.Group();g.position.x=x;
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(R+5,R+6.2,1.6,96),new THREE.MeshStandardMaterial({color:0x16246a,metalness:.55,roughness:.28,transparent:true,opacity:.62}));disc.position.y=-1.2;g.add(disc);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(R+5.1,.22,12,128),new THREE.MeshBasicMaterial({color:col}));rim.rotation.x=Math.PI/2;rim.position.y=-.35;g.add(rim);
+    for(const rr of [R*.33,R*.66]){const ring=new THREE.Mesh(new THREE.TorusGeometry(rr,.05,8,96),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=-.3;g.add(ring)}
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(R+14,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.12,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.y=-2.6;g.add(glow);
+    world.add(g);return g}
+  island(-GAP,COLS.L);island(GAP,COLS.T);
+  // instances: person p on side s => index p*2+s
+  const N=NP*2,geo=new THREE.SphereGeometry(1,20,14);
+  const mat=new THREE.MeshStandardMaterial({metalness:.15,roughness:.28,emissive:0xffffff,emissiveIntensity:.0});
+  const orbs=new THREE.InstancedMesh(geo,mat,N);orbs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  orbs.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(N*3),3);world.add(orbs);
+  const cur={x:new Float32Array(N),z:new Float32Array(N),s:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N)};
+  const tgt={x:new Float32Array(N),z:new Float32Array(N),s:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N)};
+  const ph=new Float32Array(N);for(let i=0;i<N;i++)ph[i]=Math.random()*6.28;
+  const cL=new THREE.Color(0x6f93ff),cT=new THREE.Color(0x12d6c4),cX=new THREE.Color(0xff5b4d),cH=new THREE.Color(0xffc02e);
+  const rank=[new Int32Array(NP),new Int32Array(NP)],active=new Uint8Array(N),leak=new Uint8Array(NP),hid=new Uint8Array(NP);
+  function setTargets(k){
+    const c=cnt[k];let n=[0,0];
+    for(let p=0;p<NP;p++)for(let s=0;s<2;s++)if(c[p][s]){rank[s][p]=n[s]++}
+    const gold=2.399963;
+    for(let p=0;p<NP;p++){
+      const both=c[p][0]&&c[p][1];leak[p]=both?1:0;
+      let direct=false;if(both){for(const id of pidSets[k][p][0])if(pidSets[k][p][1].has(id))direct=true}
+      hid[p]=both&&!direct?1:0;
+      for(let s=0;s<2;s++){const i=p*2+s,on=c[p][s]>0;active[i]=on?1:0;
+        if(on){const m=n[s],cs=Math.min(1.75,Math.max(.95,(R-1.5)/Math.sqrt(m))),j=rank[s][p],rad=cs*Math.sqrt(j+.5),a=j*gold;
+          tgt.x[i]=(s?GAP:-GAP)+Math.cos(a)*rad;tgt.z[i]=Math.sin(a)*rad;tgt.s[i]=.3+.1*Math.sqrt(c[p][s]);
+          const col=both?(hid[p]?cH:cX):(s?cT:cL);tgt.r[i]=col.r;tgt.g[i]=col.g;tgt.b[i]=col.b}
+        else{tgt.s[i]=0;tgt.x[i]=(s?GAP:-GAP);tgt.z[i]=0;const col=s?cT:cL;tgt.r[i]=col.r;tgt.g[i]=col.g;tgt.b[i]=col.b}}}
+    leakList=[];for(let p=0;p<NP;p++)if(leak[p])leakList.push(p);
+  }
+  let leakList=[];
+  // threads between twin orbs
+  const SEG=16,MAXT=NP;
+  const tPos=new Float32Array(MAXT*SEG*2*3),tCol=new Float32Array(MAXT*SEG*2*3);
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tPos,3).setUsage(THREE.DynamicDrawUsage));tg.setAttribute('color',new THREE.BufferAttribute(tCol,3).setUsage(THREE.DynamicDrawUsage));
+  const threads=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));threads.frustumCulled=false;world.add(threads);
+  // stardust
+  const PN=700,pp=new Float32Array(PN*3),pcl=new Float32Array(PN*3);
+  for(let i=0;i<PN;i++){pp[i*3]=(Math.random()-.5)*260;pp[i*3+1]=(Math.random()-.2)*90;pp[i*3+2]=(Math.random()-.5)*160-20;const c=[cL,cT,cH,new THREE.Color(0x8a6bff)][i%4];pcl[i*3]=c.r;pcl[i*3+1]=c.g;pcl[i*3+2]=c.b}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pcl,3));
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({size:.9,vertexColors:true,transparent:true,opacity:.7,sizeAttenuation:true,depthWrite:false}));scene.add(dust);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(),PS=new THREE.Vector3(),COL=new THREE.Color();
+  // camera rig
+  let yaw=0,pitch=.0,vy=0,drag=false,lx=0,ly=0,tYaw=0,tPitch=0,idle=0,mx=0,my=0;
+  const el=renderer.domElement;
+  el.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5;if(drag){tYaw+=(e.clientX-lx)*.006;tPitch=Math.max(-.35,Math.min(.5,tPitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;idle=0}});
+  el.addEventListener('pointerup',()=>drag=false);el.addEventListener('pointercancel',()=>drag=false);
+  function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  addEventListener('resize',resize);resize();
+  let last=performance.now(),time=0,vis=true;
+  new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(host);
+  function frame(now){
+    requestAnimationFrame(frame);if(!vis)return;
+    const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;idle+=dt;
+    const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*5);
+    if(!drag&&!reduce&&idle>2)tYaw=Math.sin(time*.18)*.26;
+    yaw+=(tYaw+mx*.18-yaw)*k2;pitch+=(tPitch+.1-my*.08-pitch)*k2;
+    const asp=host.clientWidth/host.clientHeight,portrait=asp<1.05,E=(portrait?1.0:.42)+pitch*.5,dist=portrait?195:Math.max(84,126/(0.728*asp)),yw=yaw+(portrait?Math.PI/2:0);
+    camera.position.set(Math.sin(yw)*dist*Math.cos(E),dist*Math.sin(E),Math.cos(yw)*dist*Math.cos(E));camera.lookAt(0,portrait?0:5,0);
+    for(let i=0;i<N;i++){
+      cur.x[i]+=(tgt.x[i]-cur.x[i])*k;cur.z[i]+=(tgt.z[i]-cur.z[i])*k;cur.s[i]+=(tgt.s[i]-cur.s[i])*k;
+      cur.r[i]+=(tgt.r[i]-cur.r[i])*k;cur.g[i]+=(tgt.g[i]-cur.g[i])*k;cur.b[i]+=(tgt.b[i]-cur.b[i])*k;
+      const y=.55+(reduce?0:Math.sin(time*1.1+ph[i])*.28);
+      PS.set(cur.x[i],y,cur.z[i]);SC.set(cur.s[i],cur.s[i],cur.s[i]);M.compose(PS,Q,SC);orbs.setMatrixAt(i,M);
+      orbs.instanceColor.setXYZ(i,cur.r[i],cur.g[i],cur.b[i]);
+    }
+    orbs.instanceMatrix.needsUpdate=true;orbs.instanceColor.needsUpdate=true;
+    // threads
+    let v=0;
+    for(const p of leakList){const a=p*2,b=p*2+1,ax=cur.x[a],az=cur.z[a],bx=cur.x[b],bz=cur.z[b],d=Math.hypot(bx-ax,bz-az),h=6+d*.2,hidden=hid[p];
+      const cr=hidden?1:1,cg=hidden?.75:.36,cb=hidden?.18:.3;
+      let px=ax,py=.6,pz=az;
+      for(let s=1;s<=SEG;s++){const u=s/SEG,x=ax+(bx-ax)*u,z=az+(bz-az)*u,y=.6+Math.sin(u*Math.PI)*h;
+        tPos[v*3]=px;tPos[v*3+1]=py;tPos[v*3+2]=pz;tCol[v*3]=cr;tCol[v*3+1]=cg;tCol[v*3+2]=cb;v++;
+        tPos[v*3]=x;tPos[v*3+1]=y;tPos[v*3+2]=z;tCol[v*3]=cr;tCol[v*3+1]=cg;tCol[v*3+2]=cb;v++;px=x;py=y;pz=z}}
+    tg.setDrawRange(0,v);tg.attributes.position.needsUpdate=true;tg.attributes.color.needsUpdate=true;
+    dust.rotation.y=time*.01;
+    renderer.render(scene,camera);
+  }
+  setTargets(sceneSplit);
+  // start collapsed so the first view builds up
+  for(let i=0;i<N;i++){cur.x[i]=tgt.x[i];cur.z[i]=tgt.z[i];cur.s[i]=reduce?tgt.s[i]:0;cur.r[i]=tgt.r[i];cur.g[i]=tgt.g[i];cur.b[i]=tgt.b[i]}
+  requestAnimationFrame(frame);
+  sceneApi={set:k=>{setTargets(k)}};
+}
+
+/* ---------- split auditor ---------- */
+const csvOf=col=>'patient_id,split\n'+rows.map(r=>r[0]+','+(r[col]?'test':'train')).join('\n');
+let lastReport=null;
+function parseCsv(t){
+  const lines=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return null;
+  const cells=lines.map(l=>l.split(/[,;\t]/).map(c=>c.trim().replace(/^"|"$/g,'')));
+  const head=cells[0].map(c=>c.toLowerCase());let idc=-1,spc=-1,start=0;
+  const isNum=x=>/^\d+(\.0+)?$/.test(x);
+  if(!isNum(cells[0][0])||cells[0].length>1&&!isNum(cells[0][0])){
+    idc=head.findIndex(h=>/^(patient[ _]?id|pid|patient|subject|person|id)$/.test(h));
+    spc=head.findIndex(h=>/^(split|set|fold|subset|partition|group)$/.test(h));start=1}
+  if(idc<0||spc<0){if(cells[0].length>=2&&start===0){idc=0;spc=1}else if(start===1&&cells[0].length>=2){idc=0;spc=1}else return null}
+  return cells.slice(start).filter(c=>c.length>Math.max(idc,spc)).map(c=>[c[idc],c[spc]]);
+}
+function auditRows(pairs){
+  const TR=new Set(['train','training','tr','0']),TE=new Set(['test','testing','te','val','valid','validation','1']);
+  const sides=new Map(),persons=new Map();let rowsN=0,testRows=[],unknown=new Set();
+  for(const [a,b] of pairs){const id=parseInt(a,10);if(!Number.isFinite(id))continue;const sl=String(b).toLowerCase();const s=TR.has(sl)?0:TE.has(sl)?1:-1;if(s<0)continue;
+    rowsN++;const person=LK[id]!==undefined?LK[id]:id;if(LK[id]===undefined)unknown.add(id);
+    if(!sides.has(id))sides.set(id,[false,false]);sides.get(id)[s]=true;persons.set(id,person);if(s===1)testRows.push(person)}
+  const byPerson=new Map();for(const [id,p] of persons){if(!byPerson.has(p))byPerson.set(p,[false,false,false]);const sd=sides.get(id);if(sd[0])byPerson.get(p)[0]=true;if(sd[1])byPerson.get(p)[1]=true;if(sd[0]&&sd[1])byPerson.get(p)[2]=true}
+  let bothIds=0,bothPeople=0,hidden=0;const leaking=new Set();
+  for(const [id,sd] of sides)if(sd[0]&&sd[1])bothIds++;
+  for(const [p,v] of byPerson)if(v[0]&&v[1]){bothPeople++;leaking.add(p);if(!v[2])hidden++}
+  return{rows:rowsN,patient_ids:sides.size,persons:byPerson.size,patient_ids_on_both_sides:bothIds,persons_on_both_sides:bothPeople,hidden_person_leaks:hidden,
+    test_rows_from_leaking_persons:testRows.filter(p=>leaking.has(p)).length,test_rows:testRows.length,unknown_ids:unknown.size,clean:bothPeople===0};
+}
+function showAudit(r){
+  lastReport=r;$('dlAudit').disabled=false;
+  const pct=r.test_rows?Math.round(100*r.test_rows_from_leaking_persons/r.test_rows):0;
+  const cls=n=>n===0?'good':'bad';
+  $('auditStats').innerHTML=
+    `<div class="stat ${cls(r.patient_ids_on_both_sides)}"><b>${r.patient_ids_on_both_sides}</b><span>patient IDs on both sides</span></div>`+
+    `<div class="stat ${cls(r.persons_on_both_sides)}"><b>${r.persons_on_both_sides}</b><span>people on both sides</span></div>`+
+    `<div class="stat ${r.hidden_person_leaks?'warn':'good'}"><b>${r.hidden_person_leaks}</b><span>hidden leaks (one person, two IDs)</span></div>`+
+    `<div class="stat ${pct?'bad':'good'}"><b>${pct}%</b><span>of test rows come from a person also in training</span></div>`;
+  const g=MODELS.map(m=>D.summary[m]['gap_auroc_recording'].mean),lo=Math.min(...g),hi=Math.max(...g);
+  let msg;
+  if(r.clean)msg=`No person appears on both sides across ${r.persons} people and ${r.rows.toLocaleString()} rows. This check cannot see other leaks such as duplicate recordings or shared recording conditions.`;
+  else msg=`${r.persons_on_both_sides} of ${r.persons} people sit on both sides${r.hidden_person_leaks?`, and ${r.hidden_person_leaks} of those would pass an ID-only check`:''}. On this dataset, a random recording split scored +${fmt(lo)} to +${fmt(hi)} AUROC higher per recording than a person split across four models (20 seeds). Your model may differ: regroup by person and re-run.`;
+  if(r.unknown_ids)msg+=` ${r.unknown_ids} IDs are not in the public CirCor training set and were treated as separate people.`;
+  const v=$('auditVerdict');v.hidden=false;v.textContent=msg;v.style.background=r.clean?'#e6fbf8':'#fff1ef';v.style.borderColor=r.clean?'#a8efe7':'#ffc9c2';
+}
+function runAudit(){
+  const p=parseCsv($('csvText').value);
+  if(!p||!p.length){$('auditStats').innerHTML='';$('auditVerdict').hidden=false;$('auditVerdict').textContent='Could not read this. Use two columns: a patient ID and a split (train or test), one row per recording.';$('auditVerdict').style.background='#fff8e3';return}
+  showAudit(auditRows(p));
+}
+function buildAudit(){
+  $('runAudit').onclick=runAudit;
+  const ex=(col)=>()=>{$('csvText').value=csvOf(col);runAudit()};
+  $('exA').onclick=ex(2);$('exB').onclick=ex(3);$('exC').onclick=ex(4);
+  $('pickCsv').onclick=()=>$('csvFile').click();
+  $('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('csvText').value=await f.text();runAudit()};
+  const d=$('csvDrop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(f){$('csvText').value=await f.text();runAudit()}});
+  $('dlAudit').onclick=()=>{if(!lastReport)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));a.download='stethaudit_split_report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 /* ---------- dial ---------- */
 const MIN=0.5,MAX=0.9,CX=260,CY=268,R=206;
 const ang=v=>180-(v-MIN)/(MAX-MIN)*180, rad=a=>a*Math.PI/180;
@@ -213,24 +508,24 @@ function arc(a0,a1,r){const[p0x,p0y]=pt(a0,r),[p1x,p1y]=pt(a1,r);return `M${p0x}
 function buildDial(){
   let ticks='';
   for(let i=0;i<=40;i++){const v=MIN+i*0.01,a=ang(v),big=i%5===0,[x0,y0]=pt(a,R-(big?30:18)),[x1,y1]=pt(a,R-8);
-    ticks+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#14211f" stroke-width="${big?2.4:1}" opacity="${big?.9:.45}"/>`;
-    if(big){const[tx,ty]=pt(a,R-48);ticks+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="15" font-weight="600" fill="#41504d" font-family="Instrument Sans,system-ui">${v.toFixed(2).replace(/0$/,'')}</text>`}}
+    ticks+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0d1430" stroke-width="${big?2.4:1}" opacity="${big?.9:.4}"/>`;
+    if(big){const[tx,ty]=pt(a,R-48);ticks+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#46507a" font-family="Instrument Sans,system-ui">${v.toFixed(2).replace(/0$/,'')}</text>`}}
   $('dialWrap').innerHTML=`<svg viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg">
   <defs>
-   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cf9d"/><stop offset=".35" stop-color="#b08d57"/><stop offset=".7" stop-color="#7d6338"/><stop offset="1" stop-color="#d9bf86"/></linearGradient>
-   <radialGradient id="face" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f3ee"/><stop offset="1" stop-color="#dfe4de"/></radialGradient>
-   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-   <radialGradient id="hub" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#f4e4bd"/><stop offset=".5" stop-color="#b08d57"/><stop offset="1" stop-color="#5f4a28"/></radialGradient>
-   <filter id="ns" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="3.2" flood-color="#14211f" flood-opacity=".38"/></filter>
+   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".35" stop-color="#ffc02e"/><stop offset=".7" stop-color="#c98a00"/><stop offset="1" stop-color="#ffe08a"/></linearGradient>
+   <radialGradient id="face" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f5ff"/><stop offset="1" stop-color="#dbe5ff"/></radialGradient>
+   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <radialGradient id="hub" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff2bf"/><stop offset=".5" stop-color="#ffc02e"/><stop offset="1" stop-color="#8a5f00"/></radialGradient>
+   <filter id="ns" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="3.2" flood-color="#142057" flood-opacity=".4"/></filter>
   </defs>
   <path d="M${CX-R-26},${CY+22} A${R+26},${R+26} 0 0 1 ${CX+R+26},${CY+22} Z" fill="url(#brass)"/>
-  <path d="M${CX-R-14},${CY+14} A${R+14},${R+14} 0 0 1 ${CX+R+14},${CY+14} Z" fill="#33403d"/>
+  <path d="M${CX-R-14},${CY+14} A${R+14},${R+14} 0 0 1 ${CX+R+14},${CY+14} Z" fill="#142057"/>
   <path d="M${CX-R-8},${CY+8} A${R+8},${R+8} 0 0 1 ${CX+R+8},${CY+8} Z" fill="url(#face)"/>
   ${ticks}
-  <path id="gapArc" d="" fill="none" stroke="#b4472b" stroke-width="12" stroke-linecap="butt" opacity=".85"/>
-  <g id="needleA" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#b08d57" stroke="#7d6338" stroke-width="1"/></g>
-  <g id="needleC" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#0d5c58" stroke="#093f3c" stroke-width="1"/></g>
-  <circle cx="${CX}" cy="${CY}" r="19" fill="url(#hub)" stroke="#5f4a28" stroke-width="1.5"/><circle cx="${CX-5}" cy="${CY-6}" r="5" fill="#fff" opacity=".55"/>
+  <path id="gapArc" d="" fill="none" stroke="#ffc02e" stroke-width="12" stroke-linecap="butt" opacity=".95"/>
+  <g id="needleA" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#ff5b4d" stroke="#b4271c" stroke-width="1"/></g>
+  <g id="needleC" filter="url(#ns)"><path d="M${CX-5},${CY} L${CX},${CY-R+16} L${CX+5},${CY} Z" fill="#3b6cff" stroke="#1b3fb8" stroke-width="1"/></g>
+  <circle cx="${CX}" cy="${CY}" r="19" fill="url(#hub)" stroke="#8a5f00" stroke-width="1.5"/><circle cx="${CX-5}" cy="${CY-6}" r="5" fill="#fff" opacity=".6"/>
   <path d="M${CX-R-4},${CY+4} A${R+4},${R+4} 0 0 1 ${CX+R+4},${CY+4} L${CX+R-80},${CY-70} A${R-80},${R-80} 0 0 0 ${CX-R+80},${CY-70} Z" fill="url(#glass)" opacity=".55"/>
   </svg>`;
 }
@@ -245,8 +540,7 @@ function animateDial(a,c){
     const va=from.A+(a-from.A)*e+over,vc=from.C+(c-from.C)*e-over*.6;drawDial(va,vc);
     if(k<1)requestAnimationFrame(f);else shown={A:a,C:c}})(t0);
 }
-/* ---------- readouts ---------- */
-function update(first){
+function update(){
   const e=D.summary[cur],a=e.A_recording[met],c=e.C_person[met],g=e['gap_'+met],lo=g.ci95[0],hi=g.ci95[1];
   $('vA').textContent=fmt(a);$('vC').textContent=fmt(c);
   $('vG').textContent=(g.mean>=0?'+':'')+fmt(g.mean);
@@ -262,59 +556,54 @@ function buildControls(){
   $('models').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.m;[...$('models').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
   $('metric').onclick=e=>{const b=e.target.closest('button');if(!b)return;met=b.dataset.m;[...$('metric').children].forEach(x=>x.setAttribute('aria-pressed',x===b));update()};
 }
-/* ---------- overlap ---------- */
 function buildOverlap(){
-  const S=D.summary[MODELS[0]],a=S.A_recording.person_overlap,b=S.B_patient_id.person_overlap,max=a;
-  const rows=[['Random recordings',a,'persons appear in both training and test','Same person, different recordings: the model can recognise the person instead of the sound.'],
-              ['Grouped by patient ID',b,'people appear in both training and test','Better, yet linked IDs from the two campaigns still cross the line.'],
-              ['Grouped by person',0,'people appear in both','The honest split. This is the one StethAudit reports as the baseline.']];
-  $('overlapPanel').innerHTML=rows.map(r=>`<div class="rail"><div class="t"><span>${r[0]}</span><em>${r[1]===0?'0':r[1].toFixed(r[1]<100?1:0)} ${r[2]}</em></div><div class="track"><div class="fill" style="width:0" data-w="${Math.max(r[1]/max*100,r[1]>0?2:0)}"></div></div><p>${r[3]}</p></div>`).join('')+`<p class="legend">Averages over 20 seeds on 816 people (Present or Absent murmur label).</p>`;
+  const Sx=D.summary[MODELS[0]],a=Sx.A_recording.person_overlap,b=Sx.B_patient_id.person_overlap,max=a;
+  const rows=[['Random recordings',a,'people on both sides','Same person, different recordings: the model can recognise the person instead of the sound.'],
+              ['Grouped by patient ID',b,'people on both sides','Better, yet linked IDs from the two campaigns still cross the line.'],
+              ['Grouped by person',0,'people on both sides','The honest split. This is the baseline StethAudit reports.']];
+  $('overlapPanel').innerHTML=rows.map(r=>`<div class="rail"><div class="t"><span>${r[0]}</span><em>${r[1]===0?'0':r[1].toFixed(r[1]<100?1:0)} ${r[2]}</em></div><div class="track"><div class="fill" style="width:0" data-w="${Math.max(r[1]/max*100,r[1]>0?2:0)}"></div></div><p>${r[3]}</p></div>`).join('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')));
   const d=D.dataset;$('datasetNote').textContent=`${d.patient_ids} patient IDs, ${d.persons} distinct people, ${d.linked_persons} linked pairs. Murmur labels: ${d.murmur.Absent} absent, ${d.murmur.Present} present, ${d.murmur.Unknown} unknown. ${d.pregnant} pregnant participants, ${d.age_missing} without an age category.`;
 }
-/* ---------- runs ---------- */
 function drawRuns(){
   const A=D.seeds[cur].A_recording[met],C=D.seeds[cur].C_person[met],n=A.length,W=1000,H=30+n*24+40,x0=60,x1=W-30;
   const lo=Math.min(...A,...C)-.02,hi=Math.max(...A,...C)+.02,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
   const order=[...Array(n).keys()].sort((i,j)=>(A[j]-C[j])-(A[i]-C[i]));
-  let s=`<svg viewBox="0 0 ${W} ${H}">`.slice(0,0);
   let g='';const ticks=5;
-  for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks,x=X(v);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-34}" stroke="#c9d2ce" stroke-width="1"/><text x="${x}" y="${H-12}" text-anchor="middle">${v.toFixed(2)}</text>`}
+  for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks,x=X(v);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-34}" stroke="#e1e7fb" stroke-width="1"/><text x="${x}" y="${H-12}" text-anchor="middle">${v.toFixed(2)}</text>`}
   order.forEach((i,k)=>{const y=24+k*24,up=A[i]>=C[i];
-    g+=`<line x1="${X(C[i])}" x2="${X(A[i])}" y1="${y}" y2="${y}" stroke="${up?'#b4472b':'#8aa09b'}" stroke-width="3.2" stroke-linecap="round" opacity="${up?.8:.55}"/>
-    <circle cx="${X(C[i])}" cy="${y}" r="6" fill="#0d5c58" stroke="#fff" stroke-width="1.5"/><circle cx="${X(A[i])}" cy="${y}" r="6" fill="#b08d57" stroke="#fff" stroke-width="1.5"/>
+    g+=`<line x1="${X(C[i])}" x2="${X(A[i])}" y1="${y}" y2="${y}" stroke="${up?'#ff5b4d':'#a9b4dc'}" stroke-width="3.2" stroke-linecap="round" opacity="${up?.8:.6}"/>
+    <circle cx="${X(C[i])}" cy="${y}" r="6.5" fill="#3b6cff" stroke="#fff" stroke-width="1.5"/><circle cx="${X(A[i])}" cy="${y}" r="6.5" fill="#ffc02e" stroke="#fff" stroke-width="1.5"/>
     <text x="${x0-14}" y="${y+4}" text-anchor="end">seed ${i}</text>`});
   $('runsChart').setAttribute('viewBox',`0 0 ${W} ${H}`);$('runsChart').innerHTML=g;
   const pos=A.filter((a,i)=>a>C[i]).length;
-  $('runsLegend').innerHTML=`<span style="color:#7d6338;font-weight:600">Brass</span> random recording split, <span style="color:#0d5c58;font-weight:600">teal</span> person split. Red lines mark seeds where the random split scored higher (${pos} of ${n}); grey lines mark the rest. Sorted from largest to smallest inflation.`;
+  $('runsLegend').innerHTML=`<span style="color:#c98a00;font-weight:700">Yellow</span> random recording split, <span style="color:#3b6cff;font-weight:700">blue</span> person split. Red lines mark seeds where the random split scored higher (${pos} of ${n}); grey lines mark the rest. Sorted from largest to smallest inflation.`;
 }
-/* ---------- cost ---------- */
 function drawCost(){
-  const R=D.reference,mv=MODELS.map(m=>D.summary[m].C_person.cost);
+  const Rf=D.reference,mv=MODELS.map(m=>D.summary[m].C_person.cost);
   const W=1000,lo=13500,hi=23500,x0=40,x1=W-40,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0);
-  let g=`<rect x="${x0}" y="120" width="${x1-x0}" height="14" rx="7" fill="#e1e7e3"/>`;
-  for(let v=14000;v<=23000;v+=1000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="116" y2="138" stroke="#aab7b2"/><text x="${X(v)}" y="160" text-anchor="middle">${(v/1000).toFixed(0)}k</text>`}
+  let g=`<rect x="${x0}" y="120" width="${x1-x0}" height="14" rx="7" fill="#dfe6fb"/>`;
+  for(let v=14000;v<=23000;v+=1000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="116" y2="138" stroke="#aebbe9"/><text x="${X(v)}" y="160" text-anchor="middle">${(v/1000).toFixed(0)}k</text>`}
   g+=`<text x="${x1}" y="186" text-anchor="end">Cost per person in the Challenge's dollars. Lower is better.</text>`;
-  const refs=[['Refer everyone',R.cost_flag_all],['Refer a random 25%',R.cost_random_25pct],['Refer no one',R.cost_flag_none]];
-  refs.forEach(r=>{const x=X(r[1]);g+=`<line x1="${x}" x2="${x}" y1="64" y2="127" stroke="#b4472b" stroke-width="1.5" opacity=".55"/><circle cx="${x}" cy="127" r="9" fill="#b4472b" stroke="#fff" stroke-width="2"/><text class="lab" x="${x}" y="40" text-anchor="middle" style="fill:#b4472b">${r[0]}</text><text x="${x}" y="58" text-anchor="middle">${Math.round(r[1]).toLocaleString()}</text>`});
+  const refs=[['Refer everyone',Rf.cost_flag_all],['Refer a random 25%',Rf.cost_random_25pct],['Refer no one',Rf.cost_flag_none]];
+  refs.forEach(r=>{const x=X(r[1]);g+=`<line x1="${x}" x2="${x}" y1="64" y2="127" stroke="#ff5b4d" stroke-width="1.5" opacity=".55"/><circle cx="${x}" cy="127" r="9" fill="#ff5b4d" stroke="#fff" stroke-width="2"/><text class="lab" x="${x}" y="40" text-anchor="middle" style="fill:#d63a2c">${r[0]}</text><text x="${x}" y="58" text-anchor="middle">${Math.round(r[1]).toLocaleString()}</text>`});
   const mn=Math.min(...mv),mx=Math.max(...mv),cx=X((mn+mx)/2);
-  mv.forEach(v=>{g+=`<circle cx="${X(v)}" cy="127" r="7" fill="#0d5c58" stroke="#fff" stroke-width="1.5" opacity=".9"/>`});
-  g+=`<line x1="${cx}" x2="${cx}" y1="136" y2="214" stroke="#0d5c58" stroke-width="1.5" opacity=".55"/><text class="lab" x="${cx}" y="236" text-anchor="middle" style="fill:#0d5c58">Our four models</text><text x="${cx}" y="254" text-anchor="middle">${Math.round(mn).toLocaleString()} to ${Math.round(mx).toLocaleString()}</text>`;
+  mv.forEach(v=>{g+=`<circle cx="${X(v)}" cy="127" r="7" fill="#3b6cff" stroke="#fff" stroke-width="1.5" opacity=".92"/>`});
+  g+=`<line x1="${cx}" x2="${cx}" y1="136" y2="214" stroke="#3b6cff" stroke-width="1.5" opacity=".55"/><text class="lab" x="${cx}" y="236" text-anchor="middle" style="fill:#2a52d6">Our four models</text><text x="${cx}" y="254" text-anchor="middle">${Math.round(mn).toLocaleString()} to ${Math.round(mx).toLocaleString()}</text>`;
   $('costChart').setAttribute('viewBox','0 0 1000 270');$('costChart').innerHTML=g;
-  const best=mn;
-  $('costCallout').innerHTML=`<b>Every model beats a random 25% but none beats referring everyone.</b> With 45% of people abnormal and a $50,000 penalty per miss, the cheapest policy in this cost model is to refer all ${R.n_persons}. The best model averages ${Math.round(best).toLocaleString()} against ${Math.round(R.cost_flag_all).toLocaleString()}. That is a statement about weak detectors and this cost model, and the reason to report cost beside accuracy.`;
+  $('costCallout').innerHTML=`<b>Every model beats a random 25% but none beats referring everyone.</b> With 45% of people abnormal and a $50,000 penalty per miss, the cheapest policy in this cost model is to refer all ${Rf.n_persons}. The best model averages ${Math.round(mn).toLocaleString()} against ${Math.round(Rf.cost_flag_all).toLocaleString()}. That is a statement about weak detectors and this cost model, and the reason to report cost beside accuracy.`;
 }
-/* ---------- probes ---------- */
-function bar(label,val,cls,note){return `<div class="probe ${cls}"><span>${label}</span><div class="bar"><i style="width:${(val-0.4)/0.6*100}%"></i><u style="left:${(0.5-0.4)/0.6*100}%"></u></div><b>${val.toFixed(2)}</b></div>`}
+function bar(label,val,cls){return `<div class="probe ${cls}"><span>${label}</span><div class="bar"><i style="width:${(val-0.4)/0.6*100}%"></i><u style="left:${(0.5-0.4)/0.6*100}%"></u></div><b>${val.toFixed(2)}</b></div>`}
 function buildProbes(){
   const A=D.probes.audio_to_attribute,names={age_group:'Age group',sex:'Sex',pregnancy:'Pregnancy',recording_site:'Recording site',campaign:'Campaign (2014 vs 2015)'};
-  $('probeAudio').innerHTML=Object.keys(names).map(k=>bar(names[k],A[k].auroc,'')).join('')+`<p class="small">Scores from 0.5 (no signal) to 1.0 (perfect).</p>`;
+  $('probeAudio').innerHTML=Object.keys(names).map(k=>bar(names[k],A[k].auroc,'')).join('')+`<p class="small" style="margin:12px 0 0">Scores from 0.5 (no signal) to 1.0 (perfect).</p>`;
   const M=D.probes.metadata_vs_audio;
   const row=(l,o)=>bar(l+` <span class="small">(${o.person_auroc_ci95[0].toFixed(2)} to ${o.person_auroc_ci95[1].toFixed(2)})</span>`,o.auroc_person,'util');
   $('probeMeta').innerHTML=`<div class="small" style="margin:0 0 4px">Murmur present vs absent</div>`+row('Metadata only',M.murmur.metadata_only)+row('Audio only',M.murmur.audio_only)+row('Both',M.murmur.audio_plus_metadata)+`<div class="small" style="margin:14px 0 4px">Abnormal outcome</div>`+row('Metadata only',M.outcome.metadata_only)+row('Audio only',M.outcome.audio_only)+row('Both',M.outcome.audio_plus_metadata);
-  const R=D.reference.murmur_rate_by_campaign;
-  $('probeNote').textContent=`Audio reveals the campaign almost perfectly, yet murmur rates differ only modestly between campaigns (${(R.CC2014*100).toFixed(1)}% and ${(R.CC2015*100).toFixed(1)}%) and metadata alone scores near chance. Detectable is not the same as used: we have not shown that any model exploits it.`;
+  const Rr=D.reference.murmur_rate_by_campaign;
+  $('probeNote').textContent=`Audio reveals the campaign almost perfectly, yet murmur rates differ only modestly between campaigns (${(Rr.CC2014*100).toFixed(1)}% and ${(Rr.CC2015*100).toFixed(1)}%) and metadata alone scores near chance. Detectable is not the same as used: we have not shown that any model exploits it.`;
 }
+
 /* ---------- recording checker ---------- */
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let len=2;len<=n;len<<=1){const w=-2*Math.PI/len;for(let i=0;i<n;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(w*k),s=Math.sin(w*k),a=i+k,b=a+len/2,tr=re[b]*c-im[b]*s,ti=re[b]*s+im[b]*c;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}
@@ -337,11 +626,11 @@ function verdictList(a){const L=[];
 function render(x,sr){
   const a=analyse(x,sr);$('checks').innerHTML=verdictList(a);
   const wc=$('wave'),dpr=devicePixelRatio||1;wc.width=wc.clientWidth*dpr;wc.height=150*dpr;const w=wc.getContext('2d');w.scale(dpr,dpr);const W=wc.clientWidth,H=150;
-  w.clearRect(0,0,W,H);w.strokeStyle='#4fd1c5';w.lineWidth=1;w.beginPath();const step=x.length/W;
+  w.clearRect(0,0,W,H);w.strokeStyle='#12d6c4';w.lineWidth=1;w.beginPath();const step=x.length/W;
   for(let i=0;i<W;i++){let mn=1,mx=-1;for(let j=Math.floor(i*step);j<Math.floor((i+1)*step);j++){const v=x[j];if(v<mn)mn=v;if(v>mx)mx=v}w.moveTo(i,H/2-mx*H/2*.95);w.lineTo(i,H/2-mn*H/2*.95)}w.stroke();
   const sc=$('spec');sc.width=sc.clientWidth*dpr;sc.height=240*dpr;const s=sc.getContext('2d');s.scale(dpr,dpr);const SW=sc.clientWidth,SH=240,N=256,hop=Math.max(1,Math.floor(x.length/SW)),fmax=Math.min(1000,sr/2),bins=Math.floor(fmax/(sr/N));
   const col=[];let maxv=1e-9;for(let c=0;c<SW;c++){const st=c*hop,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++){const v=x[st+i]||0;re[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(N-1)))}fft(re,im);const m=new Float64Array(bins);for(let b=0;b<bins;b++){m[b]=Math.log10(1e-6+Math.hypot(re[b],im[b]));if(m[b]>maxv)maxv=m[b]}col.push(m)}
-  const min=maxv-3.2;for(let c=0;c<SW;c++)for(let b=0;b<bins;b++){const t=Math.max(0,Math.min(1,(col[c][b]-min)/3.2));s.fillStyle=`rgb(${Math.round(15+t*t*240)},${Math.round(29+t*190)},${Math.round(27+t*150*(1-t*.3))})`;s.fillRect(c,SH-(b+1)*SH/bins,1.2,SH/bins+1)}
+  const min=maxv-3.2;for(let c=0;c<SW;c++)for(let b=0;b<bins;b++){const t=Math.max(0,Math.min(1,(col[c][b]-min)/3.2));s.fillStyle=`rgb(${Math.round(10+t*245)},${Math.round(17+t*t*200+t*40)},${Math.round(40+Math.sin(t*3.1)*190)})`;s.fillRect(c,SH-(b+1)*SH/bins,1.2,SH/bins+1)}
   $('specNote').textContent=`Waveform on top, spectrogram below (0 to ${Math.round(fmax).toLocaleString()} Hz). ${a.sr.toLocaleString()} Hz sample rate, ${a.dur.toFixed(1)} s.`}
 async function loadFile(f){try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),buf=await ctx.decodeAudioData(await f.arrayBuffer());render(buf.getChannelData(0),buf.sampleRate)}catch(e){$('checks').innerHTML=`<li><span class="dot bad"></span><span>This file could not be read. Use an uncompressed WAV file.</span></li>`}}
 function buildChecker(){
@@ -350,8 +639,11 @@ function buildChecker(){
   const d=$('drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
   d.addEventListener('drop',e=>e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0]));
   const s=synth();render(s.x,s.sr)}
-buildDial();buildControls();buildOverlap();drawCost();buildProbes();buildChecker();
+
+setHud(sceneSplit);
+buildDial();buildControls();buildOverlap();drawCost();buildProbes();buildChecker();buildAudit();
 if(!reduce){drawDial(MIN,MIN);setTimeout(()=>update(),250)}else update();
+try{initScene()}catch(e){console.error(e);$('noGL').style.display='block'}
 </script>
 </body>
 </html>

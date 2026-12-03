@@ -7,6 +7,16 @@ Built for *AI for Medicine: A Global Student Hackathon on the Future of Care*.
 - Live dashboard: `web/index.html` (one file, opens in any browser, no install). Hosted dashboard: https://huggingface.co/spaces/jinnatara/stethaudit (no install).
 - Demo video: _added at submission_.
 
+### Audit your own split
+
+Check any train/test split of CirCor for patient and person leakage, including leaks hidden by the 70 people recorded under two IDs:
+
+```bash
+python -m stethaudit.audit_split my_split.csv --id patient_id --split split --json report.json
+```
+
+The same check runs in the browser dashboard (paste or drop a CSV; nothing is uploaded). Exit code is 0 for a clean split and 1 when a person sits on both sides. The dashboard also has a 3D view of the three splits (one orb per person, built with three.js).
+
 ## The problem
 
 Heart-sound papers often report very high accuracy. A common reason is that recordings from the same person end up in both the training and the test set, so the model can recognise the person instead of the sound. We take one public dataset, one set of models and one set of recordings, score them under three splits, and measure the difference.
@@ -67,6 +77,7 @@ bash scripts/download_data.sh            # downloads CirCor v1.0.3 and verifies 
 bash scripts/run_all.sh                  # unit tests, then all experiments (about 6 minutes on 2 CPU cores, no GPU)
 python scripts/make_readme.py            # regenerate the README tables from results/*.json
 python scripts/make_web_data.py     # collects results for the dashboard
+python scripts/make_scene_data.py   # seed-0 split data for the 3D view and the patient-to-person link table
 python scripts/build_web.py              # rebuilds web/index.html from web/data.json
 ```
 
@@ -107,10 +118,10 @@ Planning, code and this README were produced with Claude (Anthropic) as a coding
 ## Layout
 
 ```
-stethaudit/   data.py (person graph), splits.py, metrics.py (cost, bootstrap), features.py, experiments.py
+stethaudit/   data.py (person graph), splits.py, metrics.py (cost, bootstrap), features.py, experiments.py, audit_split.py (+ circor_links.json)
 tests/        unit tests for cost model, splits, bootstrap
 scripts/      download_data.sh, run_all.sh, make_readme.py, make_web_data.py, build_web.py
 results/      leakage_runs.csv, leakage_summary.json, probes.json, reference.json
 splits/       saved test-person IDs for the person split
-web/          index.src.html, data.json, index.html (generated)
+web/          index.src.html, data.json, scene.json, index.html (generated)
 ```
