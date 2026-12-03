@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="StethAudit logo: a stethoscope whose two earpieces are a blue and an aqua orb">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#142057"/><stop offset="1" stop-color="#0a1128"/></linearGradient>
+<linearGradient id="tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc02e"/><stop offset="1" stop-color="#ff5b4d"/></linearGradient>
+<radialGradient id="oa" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#b7c9ff"/><stop offset=".55" stop-color="#3b6cff"/><stop offset="1" stop-color="#1b3fb8"/></radialGradient>
+<radialGradient id="ob" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#b9fff6"/><stop offset=".55" stop-color="#12d6c4"/><stop offset="1" stop-color="#0a8c80"/></radialGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3b6cff" stop-opacity=".35"/><stop offset="1" stop-color="#3b6cff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="300" r="210" fill="url(#glow)"/>
+<path d="M150 112 C150 250 200 292 256 316 C312 292 362 250 362 112" fill="none" stroke="url(#tube)" stroke-width="26" stroke-linecap="round"/>
+<path d="M256 316 L256 360" stroke="#ffc02e" stroke-width="26" stroke-linecap="round"/>
+<circle cx="256" cy="404" r="58" fill="#f3f6ff"/><circle cx="256" cy="404" r="58" fill="none" stroke="#12d6c4" stroke-width="8"/>
+<path d="M214 404 h22 l12 -26 l18 52 l12 -26 h22" fill="none" stroke="#0a1128" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="150" cy="106" r="40" fill="url(#oa)"/><circle cx="362" cy="106" r="40" fill="url(#ob)"/>
+<circle cx="138" cy="92" r="11" fill="#fff" opacity=".6"/><circle cx="350" cy="92" r="11" fill="#fff" opacity=".6"/>
+</svg>

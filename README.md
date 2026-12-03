@@ -1,3 +1,5 @@
+<p align="center"><img src="submission/logo.png" width="120" alt="StethAudit logo"></p>
+
 # StethAudit
 
 **How much of a heart-sound model's score is real?** StethAudit audits phonocardiogram (PCG) machine-learning evaluations for patient leakage and acquisition shortcuts, and reports cost in the units of the 2022 PhysioNet Challenge. It is research and quality-assurance software. **It is not intended to diagnose, screen, triage or guide treatment of any individual, and it never shows a result for a single recording.**
@@ -116,7 +118,6 @@ The first run extracts features (about one minute) and caches them in `.cache/`.
 ## Limitations
 
 - Duplicate check: no exact duplicate WAV files (MD5) and no near-duplicate recordings across different people in the public training set (`scripts/check_duplicates.py`, `results/duplicates.json`). Other papers report overlap between the Challenge's official validation release and training release; we did not test that release here.
-
 - Held-out data is our own split of the public 60%. The Challenge's hidden 40% is not available to us, so none of our numbers are comparable with Challenge rankings.
 - Murmur labels come from a single annotator and "murmur present" is not a diagnosis. The cost model uses a separate expert outcome label.
 - The leakage effect we measure is modest and model-dependent. Stronger deep models might show more, which we did not test.
